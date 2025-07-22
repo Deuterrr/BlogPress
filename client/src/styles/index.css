@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+:root {
+  --font-header: helvetica;
+  --font-text: sans-serif;
+  --font-alt: sans-serif;
+
+  --font-title-size: 128px;
+  --font-header-size: 2.2rem;
+  --font-text-size: 1rem;
+  --font-alt-size: 0.2rem;
+
+  --leading-title-size: 8.4rem;
+  --leading-header-size: 2.4rem;
+  --leading-text-size: 1.4rem;
+  --leading-alt-size: 0.6rem;
+
+  --dark-blue: #142C47;
+}
+
+html {
+  overflow-x: hidden;
+}
