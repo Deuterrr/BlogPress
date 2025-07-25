@@ -1,9 +1,6 @@
 import React, { useState } from 'react';
 import { FaBars, FaTimes } from 'react-icons/fa';
-
-// import { Link } from "react-router-dom";
-import pkg from "react-router-dom";
-const { Link } = pkg;
+import { Link } from "react-router-dom";
 
 const Navbar = () => {
     const [isOpen, setIsOpen] = useState(false);
