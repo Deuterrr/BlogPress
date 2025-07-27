@@ -1,16 +1,27 @@
 from flask import Flask, jsonify
 from flask_cors import CORS
-import json
+from pymongo import MongoClient
+from bson.objectid import ObjectId
 import os
+from dotenv import load_dotenv
+
+load_dotenv()
 
 app = Flask(__name__)
 CORS(app)
 
+MONGO_URI = os.getenv('MONGO_URI')
+client = MongoClient(MONGO_URI)
+db = client['blogpressdb']
+blogs_collection = db['blogs']
+
 @app.route('/api/blogs')
 def get_blogs():
-    file_path = os.path.join(os.path.dirname(__file__), 'blogs.json')   #'blogs.json' is hardcoded dummy data.
-    with open(file_path, 'r') as f:
-        blogs = json.load(f)
+    blogs = []
+    for blog in blogs_collection.find({}):
+        blog['_id'] = str(blog['_id'])
+        blogs.append(blog)
+    
     return jsonify(blogs)
 
 if __name__ == '__main__':
