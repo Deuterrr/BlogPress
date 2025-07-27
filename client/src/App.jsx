@@ -6,7 +6,6 @@ import Profile from "./pages/Profile"
 import Users from "./pages/Users"
 import NotFound from "./pages/NotFound"
 
-
 export default function App() {
   return (
     <Routes>

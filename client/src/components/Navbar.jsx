@@ -2,15 +2,12 @@ import React, { useState } from 'react';
 import { FaBars, FaTimes } from 'react-icons/fa';
 import { Link } from "react-router-dom";
 
+import * as fontStyles from "../styles/fontStyles";
+
 const Navbar = () => {
     const [isOpen, setIsOpen] = useState(false);
     const toggleMenu = () => setIsOpen(!isOpen);
-    const navLinksStyle = {
-        fontFamily: "var(--font-title)",
-        fontSize: "var(--font-small-text-size)",
-        color: "var(--black)",
-        mixBlendMode: "difference"
-    };
+    const navLinksStyle = fontStyles.textFontStyle;
     const navLinksSlideStyle = {
         fontFamily: "var(--font-title)",
         fontSize: "var(--font-small-text-size)",
@@ -23,10 +20,10 @@ const Navbar = () => {
             {/* Navbar for desktop */}
             <nav className="fixed top-0 left-0 w-full hidden md:flex justify-end px-8 py-4 z-300">
                 <ul className="flex space-x-6">
-                    <li><Link to="/" style={navLinksStyle}>HOME</Link></li>
-                    <li><Link to="/blogs" style={navLinksStyle}>BLOGS</Link></li>
-                    <li><Link to="/users" style={navLinksStyle}>USERS</Link></li>
-                    <li><Link to="/profile" style={navLinksStyle}>PROFILE</Link></li>
+                    <li><Link to="/"        className={`${fontStyles.textFontStyle}`}>Home</Link></li>
+                    <li><Link to="/blogs"   className={`${fontStyles.textFontStyle}`}>Blogs</Link></li>
+                    <li><Link to="/users"   className={`${fontStyles.textFontStyle}`}>Users</Link></li>
+                    <li><Link to="/profile" className={`${fontStyles.textFontStyle}`}>Profile</Link></li>
                 </ul>
             </nav>
 
@@ -46,10 +43,10 @@ const Navbar = () => {
             } bg-black`}
             >
                 <ul className="flex space-x-6">
-                    <li><Link to="/" style={navLinksSlideStyle}>HOME</Link></li>
-                    <li><Link to="/blogs" style={navLinksSlideStyle}>BLOGS</Link></li>
-                    <li><Link to="/users" style={navLinksSlideStyle}>USERS</Link></li>
-                    <li><Link to="/profile" style={navLinksSlideStyle}>PROFILE</Link></li>
+                    <li><Link to="/" style={navLinksSlideStyle}>Home</Link></li>
+                    <li><Link to="/blogs" style={navLinksSlideStyle}>Blogs</Link></li>
+                    <li><Link to="/users" style={navLinksSlideStyle}>Users</Link></li>
+                    <li><Link to="/profile" style={navLinksSlideStyle}>Profile</Link></li>
                 </ul>
             </div>
         </>

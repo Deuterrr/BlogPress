@@ -1,0 +1,67 @@
+/* src/styles/app.css */
+
+@font-face {
+  font-family: 'Helvetica';
+  src: url('../assets/fonts/Helvetica.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Inter-Light';
+  src: url('../assets/fonts/Inter_28pt-Light.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Inter-Regular';
+  src: url('../assets/fonts/Inter_28pt-Regular.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Inter-SemiBold';
+  src: url('../assets/fonts/Inter_28pt-SemiBold.ttf') format('truetype');
+}
+
+:root {
+    --font-title-size: 8rem;
+    --font-header-section-size: 1.6rem;
+    --font-header-details-size: 2.6rem;
+    --font-text-size: 1.1rem;
+    --font-alt-size: 0.92rem;
+
+    /* 
+     * Helvetica needs to be more compact
+     */
+    --tracking-title: -6.4px;
+    --tracking-title-medium: -2px;
+    /* 
+     * Inter needs a bit of 'room'
+     */
+    --tracking-header-section: 0.4px;
+    --tracking-header-details: 0.4px;
+    --tracking-text: 0.4px;
+    --tracking-alt: 0px;
+
+    --leading-title-size: 8.4rem;
+    --leading-header-section-size: 2.4rem;
+    --leading-header-details-size: 2.7rem;
+    --leading-text-size: 1.4rem;
+    --leading-alt-size: 0.6rem;
+
+    --white: #FFFFFF;
+    --black: #000000;
+    --dark-blue: #142C47;
+    --dark-blue-soft: #254367;
+    --gold: #F0D097;
+    --light-grey: #D4D5D5;
+    --dark-grey: #595958;
+}
+
+html {
+  overflow-x: hidden;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
+/* Hide scrollbar for IE, Edge and Firefox */
+.no-scrollbar {
+    -ms-overflow-style: none;  /* IE and Edge */
+    scrollbar-width: none;  /* Firefox */
+}
