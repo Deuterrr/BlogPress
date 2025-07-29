@@ -20,11 +20,13 @@ const Navbar = () => {
             {/* Navbar for desktop */}
             <nav className="fixed top-0 left-0 w-full hidden md:flex justify-end px-8 py-4 z-300">
                 <ul className="flex space-x-6">
-                    <li><Link to="/"        className={`${navLinksStyle}`}>Home</Link></li>
-                    <li><Link to="/blogs"   className={`${navLinksStyle}`}>Blogs</Link></li>
-                    <li><Link to="/users"   className={`${navLinksStyle}`}>Users</Link></li>
+                    <li><Link to="/" className={`${navLinksStyle}`}>Home</Link></li>
+                    <li><Link to="/blogs" className={`${navLinksStyle}`}>Blogs</Link></li>
+                    <li><Link to="/users" className={`${navLinksStyle}`}>Users</Link></li>
                     <li><Link to="/profile" className={`${navLinksStyle}`}>Profile</Link></li>
-                    <li><Link to="/search"  className={`${navLinksStyle}`}>Search</Link></li> {/* ✅ Added */}
+                    <li><Link to="/search" className={`${navLinksStyle}`}>Search</Link></li>
+                    <li><Link to="/login" className={`${navLinksStyle}`}>Login</Link></li>
+                    <li><Link to="/register" className={`${navLinksStyle}`}>Register</Link></li>
                 </ul>
             </nav>
 
@@ -39,16 +41,17 @@ const Navbar = () => {
 
             {/* Slide menu */}
             <div
-                className={`md:hidden fixed top-0 left-0 h-screen w-screen z-300 transform transition-transform duration-300 ease-in-out ${
-                    isOpen ? 'translate-x-0' : 'translate-x-full'
-                } bg-black`}
+                className={`md:hidden fixed top-0 left-0 h-screen w-screen z-300 transform transition-transform duration-300 ease-in-out ${isOpen ? 'translate-x-0' : 'translate-x-full'
+                    } bg-black`}
             >
                 <ul className="flex flex-col items-center justify-center h-full space-y-6">
                     <li><Link to="/" style={navLinksSlideStyle} onClick={toggleMenu}>Home</Link></li>
                     <li><Link to="/blogs" style={navLinksSlideStyle} onClick={toggleMenu}>Blogs</Link></li>
                     <li><Link to="/users" style={navLinksSlideStyle} onClick={toggleMenu}>Users</Link></li>
                     <li><Link to="/profile" style={navLinksSlideStyle} onClick={toggleMenu}>Profile</Link></li>
-                    <li><Link to="/search" style={navLinksSlideStyle} onClick={toggleMenu}>Search</Link></li> {/* ✅ Added */}
+                    <li><Link to="/search" style={navLinksSlideStyle} onClick={toggleMenu}>Search</Link></li>
+                    <li><Link to="/login" style={navLinksSlideStyle} onClick={toggleMenu}>Login</Link></li>
+                    <li><Link to="/register" style={navLinksSlideStyle} onClick={toggleMenu}>Register</Link></li>
                 </ul>
             </div>
         </>
