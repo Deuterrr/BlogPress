@@ -8,6 +8,7 @@ import NotFound from "./pages/NotFound"
 import SearchPage from "./pages/Searchpage";
 import Login from './pages/Login';
 import Register from './pages/Register';
+import CreatePost from './pages/CreatePost';
 
 export default function App() {
   return (
@@ -19,6 +20,7 @@ export default function App() {
       <Route path="/search" element={<SearchPage />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
+      <Route path="/create-post" element={<CreatePost />} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   );

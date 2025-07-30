@@ -27,6 +27,7 @@ const Navbar = () => {
                     <li><Link to="/search" className={`${navLinksStyle}`}>Search</Link></li>
                     <li><Link to="/login" className={`${navLinksStyle}`}>Login</Link></li>
                     <li><Link to="/register" className={`${navLinksStyle}`}>Register</Link></li>
+                    <li><Link to="/create-post" className={`${navLinksStyle}`}>Buat Postingan</Link></li>
                 </ul>
             </nav>
 
