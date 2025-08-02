@@ -3,9 +3,8 @@ import Navbar from "../components/Navbar.jsx";
 
 export default function Users() {
     return (
-        <div className="flex flex-col w-screen max-w-screen">
+        <div className="flex flex-col w-full min-w-[320px] gap-6">
             <Navbar />
-            <p>Users</p>
             <Footer />
         </div>
     );
