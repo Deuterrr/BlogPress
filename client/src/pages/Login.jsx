@@ -1,14 +1,11 @@
-import React, { useState } from 'react';
-// import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from "react";
 
 const Login = () => {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
-    // const navigate = useNavigate();
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-
         try {
             const response = await fetch('http://127.0.0.1:5000/api/login', {
                 method: 'POST',
@@ -19,47 +16,55 @@ const Login = () => {
             });
 
             const data = await response.json();
-
             if (response.ok) {
-                // Simpan token ke localStorage
                 localStorage.setItem('token', data.access_token);
-                alert('Login berhasil!');
-                // navigate('/profile'); // Redirect ke halaman profil setelah login
+                alert('Login successful!');
             } else {
-                alert(`Login gagal: ${data.msg}`);
+                alert(`Login failed: ${data.msg}`);
             }
         } catch (error) {
-            console.error('Terjadi kesalahan:', error);
-            alert('Tidak dapat terhubung ke server.');
+            console.error('Error:', error);
+            alert('Unable to connect to the server.');
         }
     };
 
     return (
-        <div style={{ padding: '2rem', maxWidth: '400px', margin: 'auto' }}>
-            <h2>Login</h2>
-            <form onSubmit={handleSubmit}>
-                <div style={{ marginBottom: '1rem' }}>
-                    <label>Email</label>
+        <div className="w-full max-w-md p-8 bg-gray-800 rounded-2xl shadow-lg transform transition-all duration-300">
+            <h2 className="text-3xl font-bold text-white text-center mb-8">Login</h2>
+            <div className="space-y-6">
+                <div>
+                    <label className="block text-sm font-medium text-gray-300 mb-2">Email</label>
                     <input
                         type="email"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         required
-                        style={{ width: '100%', padding: '0.5rem' }}
+                        className="w-full p-3 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200"
+                        placeholder="Enter your email"
                     />
                 </div>
-                <div style={{ marginBottom: '1rem' }}>
-                    <label>Password</label>
+                <div>
+                    <label className="block text-sm font-medium text-gray-300 mb-2">Password</label>
                     <input
                         type="password"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         required
-                        style={{ width: '100%', padding: '0.5rem' }}
+                        className="w-full p-3 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200"
+                        placeholder="Enter your password"
                     />
                 </div>
-                <button type="submit" style={{ padding: '0.5rem 1rem' }}>Login</button>
-            </form>
+                <button
+                    type="button"
+                    onClick={handleSubmit}
+                    className="w-full p-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200"
+                >
+                    Login
+                </button>
+            </div>
+            <p className="text-center text-gray-400 text-sm mt-6">
+                Don't have an account? <a href="#" className="text-blue-400 hover:underline">Sign up</a>
+            </p>
         </div>
     );
 };

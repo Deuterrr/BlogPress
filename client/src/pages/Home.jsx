@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import * as fontStyles from "../styles/fontStyles";
-import { baseLayout } from '../styles/layout.js';
+import { baseLayout, mainContentLayout } from '../styles/layout.js';
 
 import Navbar from "../components/Navbar";
 import Footer from '../components/Footer';
@@ -14,9 +14,9 @@ import EmptyBlogs from  "../shared/messages/EmptyBlogs";
 
 const Announcement = () => {
     return (
-        <div className="h-full flex ml-12 flex-col box-border gap-4">
-            <div className="flex flex-col gap-3 bg-(--light-cream)">
-                <div className="flex flex-col gap-[4px] pb-2 pt-3 bg-(--gold)">
+        <div className="h-full flex flex-col box-border gap-4 bg-(--light-cream)">
+            <div className="flex flex-col gap-3">
+                <div className="flex flex-col gap-[4px] pb-2 pt-3">
                     <h1 className={fontStyles.sectionTitle}>
                         ANNOUNCEMENT
                     </h1>
@@ -25,8 +25,8 @@ const Announcement = () => {
                     {/* Placeholder for announcement content */}
                 </div>
             </div>
-            <div className="flex flex-col gap-3 bg-(--light-blue)">
-                <div className="flex flex-col gap-[4px] pt-3 pb-2 bg-(--gold)">
+            <div className="flex flex-col gap-3">
+                <div className="flex flex-col gap-[4px] pt-3 pb-2">
                     <h1 className={fontStyles.sectionTitle}>
                         FIGURE
                     </h1>
@@ -103,7 +103,7 @@ const Home = () => {
     return (
         <div className={baseLayout}>
             <Navbar />
-            <div className="max-w-screen flex flex-row min-h-50">
+            <div className={`${mainContentLayout} max-w-screen flex flex-row min-h-50`}>
                 <div className="w-[380px] shrink-0">
                     <Announcement />
                 </div>
