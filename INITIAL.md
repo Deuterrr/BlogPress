@@ -1,6 +1,6 @@
 ---
 name: blogpress-project
-description: Blueprint and engineering guidelines for BlogPress, a full-stack Nuxt blogging platform built around full-text search, Elasticsearch indexing, and extensible content discovery. Read by both the developer and AI agents when planning, designing, implementing, or reviewing work.
+description: Blueprint and engineering guidelines for BlogPress, a full-stack Nuxt 4 blogging platform backed by Neon Serverless PostgreSQL and designed around full-text search and Elasticsearch indexing. Read by both the developer and AI agents when planning, designing, implementing, or reviewing work.
 ---
 
 # BlogPress
@@ -11,9 +11,9 @@ description: Blueprint and engineering guidelines for BlogPress, a full-stack Nu
 
 ## 1. Overview & Positioning
 
-BlogPress is a **search-first, full-stack web blogging platform** migrating onto a unified **Nuxt fullstack core** (Vue 3, TypeScript, and Nitro server engine) targeting **modern desktop and mobile browsers** with SEO-ready server-side rendering.
+BlogPress is a **search-first, full-stack web blogging platform** built on a unified **Nuxt 4 fullstack core** (Vue 3, TypeScript, and Nitro server engine) backed by **Neon Serverless PostgreSQL** (Drizzle ORM), targeting **modern desktop and mobile browsers** with SEO-ready server-side rendering.
 
-Rather than maintaining a fragmented React + Flask stack backed by naive regex database scans that degrade with archive size, BlogPress consolidates UI rendering and server APIs into one TypeScript codebase paired with a dedicated **full-text search engine (Elasticsearch)**. The governing operational constraint is **canonical data durability with low-latency, relevance-ranked retrieval and zero leakage of soft-deleted content**.
+Having retired the legacy React + Flask/MongoDB prototype, BlogPress consolidates UI rendering, authentication, relational persistence, and server APIs into one TypeScript codebase designed to pair with a dedicated **full-text search engine (Elasticsearch)**. The governing operational constraint is **canonical data durability in Neon PostgreSQL with low-latency, relevance-ranked retrieval and zero leakage of soft-deleted content**.
 
 ### Product Principles
 - **Search Relevance over Naive Filtering:** Tokenized, stemmed, field-boosted full-text retrieval replaces unindexed regex scans.
@@ -69,26 +69,26 @@ BlogPress splits presentation and privileged data access strictly across Nuxt's 
 ## 5. Architecture & Fullstack Modular Boundaries
 
 ```text
-Browser / Client (Nuxt Vue 3 Pages: Home, Blogs, Search, Create, Auth)
+Browser / Client (Nuxt 4 Vue 3 Pages: Home, Blogs, Search, Create, Auth)
         │
         ▼
-  Nitro API & Middleware (server/api/*, auth & validation guards)
+  Nitro API & Auth Guards (server/api/*, nuxt-auth-utils, Zod validation)
         │
         ▼
   Domain & Search Services (server/utils/* — Blog Service, Query DSL, Syncer)
         │                                       │
         ▼                                       ▼
-  Search & Media Adapters                 Primary Persistence
-  ├── Elasticsearch Client (index/query)  └── Primary DB (blogs, users, tags)
-  └── Media Adapter (image uploads)           (canonical source of truth)
+  Search & Media Adapters                 Primary Persistence (server/db/*)
+  ├── Elasticsearch Client (Milestone 3)  └── Neon Serverless PostgreSQL + Drizzle
+  └── Cloudinary Adapter (signed upload)      (users, blogs, tags, blog_tags)
 ```
 
 ### Architectural Invariants
-1. **Strict server-side data boundary:** Browser code never connects directly to the primary database, Elasticsearch cluster, or private media upload credentials.
-2. **Search engine behind adapter interfaces:** Query DSL builders, index mappings, and client calls stay isolated in `server/utils/search/` so Nitro routes remain decoupled from Elasticsearch SDK specifics.
-3. **Rebuildable search index:** Every indexed field derives deterministically from primary storage; wiping and re-running the reindex pipeline must reproduce identical search behavior.
+1. **Strict server-side data boundary:** Browser code never connects directly to Neon PostgreSQL, Elasticsearch, or private media upload credentials.
+2. **Search engine behind adapter interfaces:** Query DSL builders, index mappings, and client calls stay isolated in `server/utils/` so Nitro routes remain decoupled from Elasticsearch SDK specifics.
+3. **Rebuildable search index:** Every indexed field derives deterministically from Neon PostgreSQL; wiping and re-running the reindex pipeline must reproduce identical search behavior.
 4. **Bounded queries & SSR safety:** All search routes enforce query length and pagination caps; client search cancels superseded requests; browser-only APIs stay behind `import.meta.client` / `onMounted`.
-5. **Clean migration fence:** Legacy `client/` (React/Vite) and `server-flask/` (Python/Flask) stay frozen as reference artifacts until feature parity is verified, then retired—new features land solely in the Nuxt fullstack core.
+5. **Single active runtime:** Legacy `client/` (React/Vite) and `server-flask/` (Python/Flask) have been retired; all UI and backend work lives solely in the Nuxt 4 fullstack core.
 
 ## 6. Tech Stack, Scope & Decision Registry
 
@@ -96,90 +96,92 @@ Browser / Client (Nuxt Vue 3 Pages: Home, Blogs, Search, Create, Auth)
 
 | Area | Decision | Notes |
 |---|---|---|
-| **Fullstack core** | **Nuxt (Vue 3, TypeScript, Nitro)** | Unified SSR/CSR frontend and backend API engine replacing split React + Flask |
-| **Search engine** | **Elasticsearch (Full-Text Search)** | Primary search backend for tokenized retrieval, boosting, fuzziness, and facets |
-| **Content lifecycle** | **Soft-delete + author-owned CRUD** | Carried forward from baseline domain (`deletedAt` filter, author guards) |
+| **Fullstack core** | **Nuxt 4 (Vue 3, TypeScript, Nitro)** | Unified SSR/CSR frontend and backend API engine; legacy `client/` and `server-flask/` retired |
+| **Primary persistence** | **Neon Serverless PostgreSQL + Drizzle ORM** | Canonical relational store (`users`, `blogs`, `tags`, `blog_tags`) over `@neondatabase/serverless` HTTP driver |
+| **Auth session model** | **HTTP-only encrypted cookies (`nuxt-auth-utils`)** | Server-side `scrypt` password hashing and SSR-safe encrypted sessions |
+| **Search engine** | **Elasticsearch (Full-Text Search)** | Target search backend for tokenized retrieval, boosting, fuzziness, and facets (Postgres baseline active until Milestone 3) |
+| **Content lifecycle** | **Soft-delete + author-owned CRUD** | Carried forward from baseline domain (`deleted_at IS NULL` filter, server-side author guards) |
+
+### Core Stack & Neon Serverless Rationale
+- **Nuxt 4 Fullstack Core**: Consolidates Vue 3 SSR/CSR pages, Tailwind CSS v4 editorial UI, shared Zod schemas, and Nitro API handlers into one TypeScript runtime, replacing the retired React + Flask split stack.
+- **Neon Serverless PostgreSQL + Drizzle ORM**: Uses `@neondatabase/serverless` over HTTP (`drizzle-orm/neon-http`) with versioned `drizzle-kit` SQL migrations across normalized `users`, `blogs` (soft-delete indexed via `deleted_at`), `tags`, and `blog_tags` tables. Chosen over MongoDB Atlas for relational integrity and serverless pooling simplicity, and over Prisma to avoid heavy query-engine packaging in Nitro builds.
+- **HTTP-Only Sessions (`nuxt-auth-utils`)**: Uses `NUXT_APP_SECRET`-sealed HTTP-only cookies and built-in `scrypt` hashing instead of `localStorage` JWTs for SSR-safe authentication.
+- **Trade-offs**: Requires `DATABASE_URL` and `NUXT_APP_SECRET` in `.env` for live persistence and sessions; PostgreSQL `ILIKE` search acts as the v1 baseline until Elasticsearch indexing lands in Milestone 3.
 
 ### Provisional Stack Preferences
 *Initial architectural preferences—not immutable commitments.*
 
 | Component | Proposed Technology | Role |
 |---|---|---|
-| **Primary persistence** | **MongoDB** | Canonical store for blogs, users, tags (inherited from `server-flask` prototype) |
-| **Styling** | **Tailwind CSS v4** | Utility-first styling carried forward from `client/` prototype |
-| **Media storage** | **Cloudinary** | Featured blog image hosting and secure URL delivery |
+| **Styling** | **Tailwind CSS v4 (`@tailwindcss/vite`)** | Utility-first styling preserving the existing BlogPress editorial design tokens & custom fonts |
+| **Media storage** | **Cloudinary** | Featured blog image hosting and secure URL delivery via signed Nitro uploads |
 | **Testing** | **Vitest + `@nuxt/test-utils`** | Unit tests for Query DSL / sync logic and Nitro API route integration tests |
 
 ### Scope Boundaries
-- **Initial Scope (v1):** Nuxt fullstack scaffold, auth & profile, blog CRUD with soft-delete + tags + cover image upload, Elasticsearch index mapping & mutation sync, full-text search with field boosting, fuzzy matching, tag facets, pagination, and a deterministic reindex script.
+- **Initial Scope (v1):** Nuxt fullstack scaffold, Neon Serverless schema & migrations, auth & profile, blog CRUD with soft-delete + tags + cover image upload, Elasticsearch index mapping & mutation sync, full-text search with field boosting, fuzzy matching, tag facets, pagination, and a deterministic reindex script.
 - **Future Possibilities *(do not implement prematurely)*:** Edge-ngram autocomplete/typeahead, custom synonym/stemming dictionaries, snippet highlighting, hybrid/vector semantic search, comments/reactions, draft scheduling, and search analytics dashboards.
 
 ### Open Decisions *(Discuss Before Locking In)*
 
 | Decision | Options Under Consideration | Resolution Trigger |
 |---|---|---|
-| **Primary database** | Retain MongoDB (`blogpressdb`) vs. migrate to PostgreSQL | Resolve before Milestone 2 |
 | **DB ↔ ES sync strategy** | Direct async write-through in Nitro vs. outbox/queue worker | Resolve during Milestone 3 |
-| **Auth session model** | HTTP-only session cookies (`nuxt-auth-utils`) vs. stateless JWT | Resolve before Milestone 2 |
-| **Post body format** | Markdown/MDX vs. rich-text editor (TipTap) vs. plain text | Resolve during Milestone 2 |
+| **Post body format** | Markdown/MDX vs. rich-text editor (TipTap) vs. plain text | Resolve during Milestone 2–3 |
 | **v1.x "More" search features** | Autocomplete vs. snippet highlighting vs. synonyms vs. vector hybrid | Resolve after Milestone 3 |
 
 > Agents must distinguish confirmed requirements from proposals and open decisions—never silently convert unresolved options into permanent commitments without explicit developer approval.
 
-## 7. Provisional Project Structure
+## 7. Project Structure
 
 ```text
 BlogPress/
-├── app/                         # Nuxt Vue 3 frontend (pages, layouts, components, composables)
-│   ├── components/              # Reusable UI (Navbar, Footer, SearchBar, BlogCard)
-│   ├── composables/             # Reactive API & debounced search composables
-│   └── pages/                   # File-based SSR routes (index, blogs, search, auth, create)
-├── server/                      # Nitro fullstack backend
-│   ├── api/                     # REST & search endpoints (/api/blogs, /api/search, /api/auth)
-│   ├── middleware/              # Auth session verification and request guards
-│   └── utils/                   # Primary DB repos, Elasticsearch client, Query DSL, index sync
-├── shared/                      # Shared TypeScript types, Zod/validation schemas, constants
-├── docs/
-│   └── decisions/               # ADRs for architecture, stack, and search policy choices
-├── legacy_docs/
-│   └── INITIAL.md               # This project blueprint (local-only)
-├── client/                      # Legacy React + Vite prototype (retire in Milestone 4)
-├── server-flask/                # Legacy Flask + MongoDB prototype (retire in Milestone 4)
-├── nuxt.config.ts               # Nuxt, Nitro, runtimeConfig, and module configuration
-└── docker-compose.yml           # Local Elasticsearch (and optional DB) dev services
+├── app/                     # Nuxt 4 Vue 3 frontend (preserved editorial UI & fonts)
+│   ├── assets/              # Tailwind v4 design tokens & Helvetica/Inter fonts
+│   ├── components/          # AppNavbar, AppFooter, SearchBar, HorizontalBlogsBuilder
+│   ├── composables/         # SSR-safe blog composables
+│   ├── layouts/             # Default editorial layout shell
+│   ├── pages/               # Home, Blogs, Blog Detail, Search, About, Create, Auth, Profile
+│   └── utils/               # Shared typography and layout presets
+├── server/                  # Nitro fullstack backend
+│   ├── api/                 # /api/health, /api/auth/*, /api/blogs/*, /api/tags, /api/search, /api/upload-image
+│   ├── db/                  # Neon HTTP client, Drizzle schema, SQL migrations, seed script
+│   └── utils/               # Blog query helpers, soft-delete filters, Cloudinary uploader
+├── shared/                  # Shared TypeScript DTOs and Zod validation schemas
+├── drizzle.config.ts        # Drizzle Kit config targeting Neon DATABASE_URL
+├── nuxt.config.ts           # Nuxt 4, Tailwind v4, ESLint, and server-only runtimeConfig
+├── .env.example             # Environment variable template
+└── INITIAL.md               # Project blueprint and architecture decisions
 ```
-
-*Provisional—adjust module boundaries when implementation needs or stack decisions justify a cleaner split.*
 
 ## 8. Development Roadmap
 
-### Milestone 1: Nuxt Fullstack Foundation & Local Infra
-- [ ] Scaffold the Nuxt fullstack core (`app/`, `server/`, `shared/`, `nuxt.config.ts`) with TypeScript, ESLint, and Tailwind CSS.
-- [ ] Configure server-only `runtimeConfig` boundaries and local `docker-compose.yml` for Elasticsearch.
-- [ ] Record Milestone 1–2 ADRs under `docs/decisions/` (primary database and auth session model).
+### Milestone 1: Nuxt 4 Fullstack Foundation & Neon Serverless Setup
+- [x] Retire legacy `client/` and `server-flask/` prototypes while rescuing fonts and sample seed data.
+- [x] Scaffold the Nuxt 4 fullstack core (`app/`, `server/`, `shared/`, `nuxt.config.ts`) with TypeScript, ESLint, and Tailwind CSS v4.
+- [x] Configure Neon Serverless PostgreSQL (`@neondatabase/serverless` + Drizzle ORM), SQL migrations, seed script, server-only `runtimeConfig`, and `/api/health`.
+- [ ] Add local `docker-compose.yml` for Elasticsearch ahead of Milestone 3.
 
-**Done when:** `npm run dev`, `npx nuxi typecheck`, `npm run lint`, and `npm run build` succeed cleanly and a Nitro `/api/health` endpoint responds locally.
+**Done when:** `npm run dev`, `npx nuxi typecheck`, `npm run lint`, and `npm run build` succeed cleanly and `/api/health` verifies Neon connectivity.
 
 ### Milestone 2: Core Blog Publishing & Auth Parity
-- [ ] Port user registration, login, and profile endpoints with secure server-side auth guards.
-- [ ] Port blog CRUD (`list`, `get`, `create`, `update`, `soft-delete`), tag listing, and cover image upload into `server/api/`.
-- [ ] Build SSR blog feeds, single-post reading view, and authenticated post creation UI in `app/`.
+- [x] Port user registration, login, logout, and profile endpoints with `nuxt-auth-utils` HTTP-only sessions.
+- [x] Port blog CRUD (`list`, `get`, `create`, `update`, `soft-delete`), tag listing, baseline search, and signed Cloudinary cover upload into `server/api/`.
+- [x] Port existing editorial UI (`Home`, `All Blogs`, `About`, `Navbar`, `Footer`), single-post reading view (`/blogs/[id]`), debounced `SearchBar`, and authoring pages into `app/`.
 
-**Done when:** An authenticated author can publish, edit, and soft-delete a blog post with tags and a cover image end-to-end inside Nuxt with zero dependency on `client/` or `server-flask/`.
+**Done when:** An authenticated author can publish, edit, and soft-delete a blog post with tags and a cover image end-to-end inside Nuxt against Neon PostgreSQL.
 
 ### Milestone 3: Full-Text Search & Elasticsearch Integration
-- [ ] Define versioned Elasticsearch index mappings (`title`, `description`, `content`, `tags`, `isDeleted`, `publishedAt`) and a full reindex script.
-- [ ] Implement Nitro `/api/search` backed by field-boosted, fuzzy Query DSL with tag faceting and pagination caps.
-- [ ] Wire create/update/soft-delete mutations to index sync and build the debounced `SearchBar` + `/search` results page.
+- [ ] Define versioned Elasticsearch index mappings (`title`, `description`, `content`, `tags`, `isDeleted`, `publishedAt`) and a full reindex script from Neon.
+- [ ] Upgrade Nitro `/api/search` to field-boosted, fuzzy Query DSL with tag faceting and pagination caps.
+- [ ] Wire create/update/soft-delete mutations to Elasticsearch index sync.
 
 **Done when:** Creating, editing, or soft-deleting a post reflects accurately in `/search` with boosted title/tag relevance, typo tolerance, tag filtering, and zero soft-deleted leaks.
 
-### Milestone 4: Search Hardening, Tests & Legacy Retirement
+### Milestone 4: Search Hardening & Automated Tests
 - [ ] Add automated unit/integration tests covering Query DSL builders, soft-delete exclusion, auth ownership, and ES fallback error states.
 - [ ] Verify SSR/hydration behavior, response latency under realistic sample archives, and index rebuild recovery from empty Elasticsearch state.
-- [ ] Archive or remove legacy `client/` and `server-flask/` directories once full parity is confirmed.
 
-**Done when:** Automated verification gates pass, wiping and reindexing Elasticsearch restores full search parity, and Nuxt is the sole active runtime in the repository.
+**Done when:** Automated verification gates pass and wiping and reindexing Elasticsearch from Neon restores full search parity.
 
 ## 9. Engineering & Agent Guardrails
 
