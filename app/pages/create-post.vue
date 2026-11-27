@@ -16,6 +16,7 @@ const imageUrl = ref('')
 const imageFile = ref<File | null>(null)
 const localFilePreviewUrl = ref('')
 const selectedTags = ref<string[]>([])
+const mobileTab = ref<'write' | 'preview'>('write')
 const isLoading = ref(false)
 const formError = ref<string | null>(null)
 
@@ -158,9 +159,49 @@ async function handleSubmit() {
       </NuxtLink>
     </div>
 
-    <div v-else class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+    <div v-else class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+      <!-- Mobile-only Write / Preview tab bar -->
+      <div
+        role="tablist"
+        aria-label="Studio mode"
+        class="lg:hidden grid grid-cols-2 border border-(--light-grey)"
+      >
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="mobileTab === 'write'"
+          class="py-2.5 text-[11px] font-[Inter-SemiBold] uppercase tracking-[0.16em] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-(--dark-blue-soft) focus-visible:outline-offset-2"
+          :class="
+            mobileTab === 'write'
+              ? 'bg-(--dark-blue) text-(--white)'
+              : 'bg-(--white) text-(--dark-grey)'
+          "
+          @click="mobileTab = 'write'"
+        >
+          Write
+        </button>
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="mobileTab === 'preview'"
+          class="py-2.5 text-[11px] font-[Inter-SemiBold] uppercase tracking-[0.16em] border-l border-(--light-grey) transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-(--dark-blue-soft) focus-visible:outline-offset-2"
+          :class="
+            mobileTab === 'preview'
+              ? 'bg-(--dark-blue) text-(--white)'
+              : 'bg-(--white) text-(--dark-grey)'
+          "
+          @click="mobileTab = 'preview'"
+        >
+          Preview
+        </button>
+      </div>
+
       <!-- Left 7-column editorial composition form -->
-      <form class="lg:col-span-7 flex flex-col gap-6" @submit.prevent="handleSubmit">
+      <form
+        class="lg:col-span-7 flex-col gap-6"
+        :class="mobileTab === 'write' ? 'flex' : 'hidden lg:flex'"
+        @submit.prevent="handleSubmit"
+      >
         <div class="flex flex-col gap-1.5">
           <label
             for="post-title"
@@ -299,7 +340,8 @@ async function handleSubmit() {
       <!-- Right 5-column sticky Live Editorial Preview -->
       <aside
         aria-label="Live editorial card preview"
-        class="lg:col-span-5 lg:sticky lg:top-28 lg:self-start bg-(--light-cream) border-t-2 border-(--gold) p-6 flex flex-col gap-5"
+        class="lg:col-span-5 lg:sticky lg:top-28 lg:self-start bg-(--light-cream) border-t-2 border-(--gold) p-6 flex-col gap-5"
+        :class="mobileTab === 'preview' ? 'flex' : 'hidden lg:flex'"
       >
         <div class="flex items-center justify-between border-b border-(--gold) pb-2">
           <span class="text-[11px] font-[Inter-SemiBold] uppercase tracking-[0.18em] text-(--dark-blue)">

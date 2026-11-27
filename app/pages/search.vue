@@ -79,7 +79,7 @@ function clearAllFilters() {
           </div>
 
           <div
-            class="flex flex-wrap gap-2"
+            class="flex flex-nowrap overflow-x-auto no-scrollbar lg:flex-wrap gap-2 pb-1 lg:pb-0"
             role="group"
             aria-label="Filter search results by tag"
           >
@@ -88,7 +88,7 @@ function clearAllFilters() {
               :key="tag.id"
               type="button"
               :aria-pressed="selectedTag === tag.name"
-              class="px-3 py-1.5 text-[11px] font-[Inter-SemiBold] uppercase tracking-[0.14em] border transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-(--dark-blue-soft) focus-visible:outline-offset-2"
+              class="shrink-0 px-3 py-1.5 text-[11px] font-[Inter-SemiBold] uppercase tracking-[0.14em] border transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-(--dark-blue-soft) focus-visible:outline-offset-2"
               :class="
                 selectedTag === tag.name
                   ? 'bg-(--dark-blue) text-(--white) border-(--dark-blue)'

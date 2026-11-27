@@ -18,6 +18,8 @@ const activeIndex = ref(0)
 const isPaused = ref(false)
 const prefersReducedMotion = ref(false)
 let autoplayTimer: ReturnType<typeof setInterval> | undefined
+let touchStartX = 0
+let touchStartY = 0
 
 const activeSlide = computed(() => slides.value[activeIndex.value] ?? null)
 
@@ -36,6 +38,30 @@ const prevSlide = () => {
 const goToSlide = (idx: number) => {
   if (idx < 0 || idx >= slides.value.length) return
   activeIndex.value = idx
+}
+
+const handleTouchStart = (event: TouchEvent) => {
+  const touch = event.changedTouches[0]
+  if (!touch) return
+  touchStartX = touch.clientX
+  touchStartY = touch.clientY
+  isPaused.value = true
+}
+
+const handleTouchEnd = (event: TouchEvent) => {
+  const touch = event.changedTouches[0]
+  isPaused.value = false
+  if (!touch) return
+  const dx = touch.clientX - touchStartX
+  const dy = touch.clientY - touchStartY
+  // Only trigger slide change on deliberate horizontal swipes (>= 40px).
+  if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy)) {
+    if (dx < 0) {
+      nextSlide()
+    } else {
+      prevSlide()
+    }
+  }
 }
 
 const handleKeydown = (event: KeyboardEvent) => {
@@ -82,21 +108,23 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <!-- Sticky z-0 stage allows #latest-stories (z-10) to glide over it like a curtain. -->
+  <!-- Sticky z-0 stage allows #latest-stories (z-10) to glide over it like a curtain on mobile & desktop. -->
   <section
     v-if="activeSlide"
     aria-roledescription="carousel"
     aria-label="Featured dispatches"
-    class="relative lg:sticky lg:top-24 lg:z-0 lg:min-h-[calc(100vh-6rem)] bg-(--white) border-l-4 lg:border-l-8 border-l-(--gold) flex flex-col justify-between"
+    class="sticky top-16 md:top-20 z-0 min-h-[calc(100svh-4rem)] md:min-h-[calc(100svh-5rem)] bg-(--white) border-l-4 lg:border-l-8 border-l-(--gold) flex flex-col justify-between"
     @mouseenter="isPaused = true"
     @mouseleave="isPaused = false"
     @focusin="isPaused = true"
     @focusout="isPaused = false"
     @keydown="handleKeydown"
+    @touchstart.passive="handleTouchStart"
+    @touchend.passive="handleTouchEnd"
   >
-    <div class="w-full px-6 md:px-10 pt-8 pb-10 lg:py-10 flex-1 flex flex-col justify-between gap-8">
+    <div class="w-full px-6 md:px-10 py-5 md:py-10 flex-1 flex flex-col justify-between gap-5 md:gap-8">
       <!-- Top editorial metadata strip -->
-      <div class="flex flex-wrap items-center justify-between gap-4 border-b border-(--light-grey) pb-4">
+      <div class="flex flex-wrap items-center justify-between gap-4 border-b border-(--light-grey) pb-3 md:pb-4">
         <div class="flex flex-wrap items-center gap-3 text-[11px] font-[Inter-SemiBold] uppercase tracking-[0.16em]">
           <span class="text-(--dark-blue)">
             {{ activeSlide.tags[0] || 'Featured Dispatch' }}
@@ -121,9 +149,9 @@ onBeforeUnmount(() => {
       </div>
 
       <!-- Asymmetric 12-column editorial feature split -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center my-auto">
-        <div class="lg:col-span-5 flex flex-col items-start gap-5 order-2 lg:order-1">
-          <h1 class="font-[Helvetica] text-3xl sm:text-4xl lg:text-[3.1rem] leading-[1.04] tracking-[-0.03em] text-(--dark-blue)">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 md:gap-8 lg:gap-12 items-center my-auto">
+        <div class="lg:col-span-5 flex flex-col items-start gap-3.5 md:gap-5 order-2 lg:order-1">
+          <h1 class="font-[Helvetica] text-2xl sm:text-4xl lg:text-[3.1rem] leading-[1.06] md:leading-[1.04] tracking-[-0.03em] text-(--dark-blue)">
             <NuxtLink
               :to="`/blogs/${activeSlide.id}`"
               class="editorial-link text-inherit"
@@ -132,7 +160,7 @@ onBeforeUnmount(() => {
             </NuxtLink>
           </h1>
 
-          <p class="font-[Inter-Regular] text-base leading-relaxed text-(--dark-grey) line-clamp-3 max-w-prose">
+          <p class="font-[Inter-Regular] text-sm sm:text-base leading-relaxed text-(--dark-grey) line-clamp-2 sm:line-clamp-3 max-w-prose">
             {{ activeSlide.description || activeSlide.content }}
           </p>
 
@@ -144,7 +172,7 @@ onBeforeUnmount(() => {
 
         <!-- Crossfade visual stage; hero photography stays vivid without grayscale hover. -->
         <div class="lg:col-span-7 order-1 lg:order-2 flex flex-col gap-2.5">
-          <div class="relative w-full aspect-[16/10] lg:h-[56vh] lg:aspect-auto overflow-hidden bg-(--light-cream)">
+          <div class="relative w-full h-[30svh] sm:h-[38svh] lg:h-[56vh] overflow-hidden bg-(--light-cream)">
             <NuxtLink
               v-for="(slide, idx) in slides"
               :key="slide.id"

@@ -136,9 +136,9 @@ async function handleDelete() {
           </p>
         </header>
 
-        <!-- Magazine 7/5 split: prose left, sticky cover + Article Dossier right -->
+        <!-- Magazine 7/5 split: prose left (after cover/dossier on mobile), sticky cover + Article Dossier right -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
-          <div class="lg:col-span-7 flex flex-col gap-10">
+          <div class="lg:col-span-7 order-2 lg:order-1 flex flex-col gap-10">
             <div class="font-[Inter-Regular] text-base sm:text-[17px] leading-[1.75] whitespace-pre-line text-(--black) max-w-[65ch]">
               {{ blog.content }}
             </div>
@@ -185,7 +185,7 @@ async function handleDelete() {
             </div>
           </div>
 
-          <aside class="lg:col-span-5 lg:sticky lg:top-28 lg:self-start flex flex-col gap-6">
+          <aside class="lg:col-span-5 order-1 lg:order-2 lg:sticky lg:top-28 lg:self-start flex flex-col gap-6">
             <figure v-if="blog.image" class="w-full overflow-hidden bg-(--light-cream)">
               <img
                 :src="blog.image"

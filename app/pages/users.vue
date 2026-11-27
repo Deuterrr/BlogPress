@@ -168,7 +168,7 @@ onMounted(() => {
       <!-- Accessible beat/topic filter (dims non-matching rows instead of hiding roster context) -->
       <div
         v-if="availableTags.length > 1"
-        class="flex flex-wrap items-center gap-2 pt-1"
+        class="flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap items-center gap-2 pt-1 pb-1 sm:pb-0"
         role="group"
         aria-label="Filter contributors by beat"
       >
@@ -177,7 +177,7 @@ onMounted(() => {
           :key="tag"
           type="button"
           :aria-pressed="selectedTag === tag"
-          class="px-3 py-1.5 text-[11px] font-[Inter-SemiBold] uppercase tracking-[0.14em] border transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-(--dark-blue-soft) focus-visible:outline-offset-2"
+          class="shrink-0 px-3 py-1.5 text-[11px] font-[Inter-SemiBold] uppercase tracking-[0.14em] border transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-(--dark-blue-soft) focus-visible:outline-offset-2"
           :class="
             selectedTag === tag
               ? 'bg-(--dark-blue) text-(--white) border-(--dark-blue)'
@@ -211,16 +211,16 @@ onMounted(() => {
       </template>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-        <!-- Sticky A-Z jump rail -->
+        <!-- Sticky A-Z jump rail (sticky beneath 64px bar on mobile, left rail on desktop) -->
         <nav
           aria-label="Alphabetical contributor index"
-          class="lg:col-span-1 lg:sticky lg:top-28 flex lg:flex-col flex-wrap gap-2 border-b lg:border-b-0 lg:border-r border-(--light-grey) pb-4 lg:pb-0 lg:pr-4"
+          class="lg:col-span-1 sticky top-16 lg:top-28 z-20 bg-(--white)/95 lg:bg-transparent backdrop-blur-sm lg:backdrop-blur-none flex lg:flex-col flex-nowrap overflow-x-auto no-scrollbar lg:overflow-visible gap-2 border-b lg:border-b-0 lg:border-r border-(--light-grey) py-2.5 lg:py-0 lg:pr-4"
         >
           <button
             v-for="letter in activeLetters"
             :key="letter"
             type="button"
-            class="w-7 h-7 flex items-center justify-center text-[11px] font-[Inter-SemiBold] uppercase tracking-[0.12em] text-(--dark-grey) hover:text-(--dark-blue) hover:bg-(--light-cream) transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-(--dark-blue-soft) focus-visible:outline-offset-2"
+            class="shrink-0 w-7 h-7 flex items-center justify-center text-[11px] font-[Inter-SemiBold] uppercase tracking-[0.12em] text-(--dark-grey) hover:text-(--dark-blue) hover:bg-(--light-cream) transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-(--dark-blue-soft) focus-visible:outline-offset-2"
             @click="scrollToGroup(letter)"
           >
             {{ letter }}
@@ -233,7 +233,7 @@ onMounted(() => {
             v-for="group in groupedContributors"
             :id="`group-${group.letter === '#' ? 'num' : group.letter}`"
             :key="group.letter"
-            class="scroll-mt-28 flex flex-col"
+            class="scroll-mt-32 lg:scroll-mt-28 flex flex-col"
           >
             <div class="flex items-baseline justify-between border-b border-(--dark-blue) pb-2">
               <h2 class="font-[Helvetica] text-2xl text-(--dark-blue)">
@@ -252,6 +252,7 @@ onMounted(() => {
                 :class="matchesSelectedTag(person) ? 'opacity-100' : 'opacity-25'"
                 @mouseenter="hoveredContributorId = person.id"
                 @focusin="hoveredContributorId = person.id"
+                @click="hoveredContributorId = person.id"
               >
                 <div class="flex flex-wrap items-baseline justify-between gap-4">
                   <div class="flex flex-col gap-1">

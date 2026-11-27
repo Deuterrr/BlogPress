@@ -88,7 +88,7 @@ const formatItemIndex = (idx: number) => String(idx + 1).padStart(2, '0')
           </span>
         </div>
 
-        <div class="flex flex-wrap items-center gap-4">
+        <div class="w-full sm:w-auto flex flex-wrap items-center justify-between sm:justify-end gap-3 sm:gap-4">
           <!-- View Mode switch -->
           <div
             role="group"
@@ -161,7 +161,7 @@ const formatItemIndex = (idx: number) => String(idx + 1).padStart(2, '0')
 
       <div
         v-if="availableTags.length > 1"
-        class="flex flex-wrap items-center gap-2 pt-1"
+        class="flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap items-center gap-2 pt-1 pb-1 sm:pb-0"
         role="group"
         aria-label="Filter archive by topic"
       >
@@ -170,7 +170,7 @@ const formatItemIndex = (idx: number) => String(idx + 1).padStart(2, '0')
           :key="tag"
           type="button"
           :aria-pressed="selectedTag === tag"
-          class="px-3 py-1.5 text-[11px] font-[Inter-SemiBold] uppercase tracking-[0.14em] border transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-(--dark-blue-soft) focus-visible:outline-offset-2"
+          class="shrink-0 px-3 py-1.5 text-[11px] font-[Inter-SemiBold] uppercase tracking-[0.14em] border transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-(--dark-blue-soft) focus-visible:outline-offset-2"
           :class="
             selectedTag === tag
               ? 'bg-(--dark-blue) text-(--white) border-(--dark-blue)'

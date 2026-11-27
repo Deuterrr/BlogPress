@@ -118,7 +118,7 @@ const visualDispatches = computed(() => {
       <!-- Curtain-reveal editorial sheet sliding cleanly above the sticky hero -->
       <section
         id="latest-stories"
-        class="relative z-10 bg-(--white) border-t border-(--light-grey) border-l-4 lg:border-l-8 border-l-(--gold)"
+        class="relative z-10 bg-(--white) border-t border-(--light-grey) border-l-4 lg:border-l-8 border-l-(--gold) shadow-[0_-12px_32px_rgba(20,44,71,0.08)]"
       >
         <div class="w-full px-6 md:px-10 py-14 lg:py-20">
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-start">
@@ -136,7 +136,7 @@ const visualDispatches = computed(() => {
 
                 <div
                   v-if="availableTags.length > 1"
-                  class="flex flex-wrap items-center gap-2"
+                  class="flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap items-center gap-2 pb-1 sm:pb-0"
                   role="group"
                   aria-label="Filter latest stories by topic"
                 >
@@ -145,7 +145,7 @@ const visualDispatches = computed(() => {
                     :key="tag"
                     type="button"
                     :aria-pressed="selectedTag === tag"
-                    class="px-3 py-1.5 text-[11px] font-[Inter-SemiBold] uppercase tracking-[0.14em] border transition-colors duration-300 cursor-pointer focus-visible:outline-2 focus-visible:outline-(--dark-blue-soft) focus-visible:outline-offset-2"
+                    class="shrink-0 px-3 py-1.5 text-[11px] font-[Inter-SemiBold] uppercase tracking-[0.14em] border transition-colors duration-300 cursor-pointer focus-visible:outline-2 focus-visible:outline-(--dark-blue-soft) focus-visible:outline-offset-2"
                     :class="
                       selectedTag === tag
                         ? 'bg-(--dark-blue) text-(--white) border-(--dark-blue)'
