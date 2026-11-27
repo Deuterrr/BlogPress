@@ -54,6 +54,12 @@ const filteredBlogs = computed<BlogDto[]>(() => {
 const leadBlog = computed(() => filteredBlogs.value[0] ?? null)
 const gridBlogs = computed(() => filteredBlogs.value.slice(1))
 
+const gridAspectVariant = (idx: number) => {
+  if (idx % 3 === 1) return 'portrait'
+  if (idx % 3 === 2) return 'wide'
+  return 'classic'
+}
+
 const announcements = computed(() =>
   blogs.value
     .filter((b) => b.tags.some((t) => t.toLowerCase() === 'announcement'))
@@ -114,9 +120,9 @@ const visualDispatches = computed(() => {
         id="latest-stories"
         class="relative z-10 bg-(--white) border-t border-(--light-grey) border-l-4 lg:border-l-8 border-l-(--gold)"
       >
-        <div class="w-full px-6 md:px-10 py-12 lg:py-16">
+        <div class="w-full px-6 md:px-10 py-14 lg:py-20">
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-start">
-            <div class="lg:col-span-8 flex flex-col gap-10">
+            <div class="lg:col-span-8 flex flex-col gap-12">
               <!-- Section heading & accessible topic filter bar (visible on desktop & mobile) -->
               <div class="flex flex-col gap-5 border-b border-(--light-grey) pb-6">
                 <div class="flex flex-wrap items-baseline justify-between gap-4">
@@ -139,7 +145,7 @@ const visualDispatches = computed(() => {
                     :key="tag"
                     type="button"
                     :aria-pressed="selectedTag === tag"
-                    class="px-3 py-1.5 text-[11px] font-[Inter-SemiBold] uppercase tracking-[0.14em] border transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-(--dark-blue-soft) focus-visible:outline-offset-2"
+                    class="px-3 py-1.5 text-[11px] font-[Inter-SemiBold] uppercase tracking-[0.14em] border transition-colors duration-300 cursor-pointer focus-visible:outline-2 focus-visible:outline-(--dark-blue-soft) focus-visible:outline-offset-2"
                     :class="
                       selectedTag === tag
                         ? 'bg-(--dark-blue) text-(--white) border-(--dark-blue)'
@@ -154,17 +160,19 @@ const visualDispatches = computed(() => {
 
               <HomeEditorialCard
                 v-if="leadBlog"
+                :key="`lead-${leadBlog.id}-${selectedTag}`"
                 :blog="leadBlog"
                 variant="lead"
               />
 
-              <div v-if="gridBlogs.length" class="border-t border-(--light-grey) pt-10">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-12">
+              <div v-if="gridBlogs.length" class="border-t border-(--light-grey) pt-12">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-14 lg:gap-y-16 items-start">
                   <HomeEditorialCard
-                    v-for="blog in gridBlogs"
+                    v-for="(blog, idx) in gridBlogs"
                     :key="blog.id"
                     :blog="blog"
                     variant="grid"
+                    :aspect-variant="gridAspectVariant(idx)"
                   />
                 </div>
               </div>

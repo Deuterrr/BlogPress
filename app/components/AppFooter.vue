@@ -1,61 +1,102 @@
 <script setup lang="ts">
-/** Editorial dark-blue footer with gold section headings and copyright rule. */
+/** Editorial dark-blue footer with archive navigation, monumental wordmark, and copyright rule. */
 import * as fontStyles from '~/utils/fontStyles'
-
-const colorTextFooter = 'text-(--white)'
 </script>
 
 <template>
-  <footer class="flex px-10 py-12 bg-(--dark-blue) flex-col gap-12 overflow-hidden">
-    <div class="flex flex-col md:flex-row gap-10 justify-between">
-      <div class="flex-1 inline-flex flex-col items-start gap-8">
-        <div :class="[fontStyles.pageTitle, colorTextFooter, 'text-7xl pl-1']">
+  <footer class="relative z-20 flex bg-(--dark-blue) text-(--white) px-6 md:px-10 pt-14 pb-8 flex-col gap-12 overflow-hidden">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+      <div class="lg:col-span-5 flex flex-col items-start gap-5">
+        <NuxtLink
+          to="/"
+          class="font-[Helvetica] text-3xl sm:text-4xl tracking-[-0.03em] text-(--white) no-underline"
+        >
           Blogpress
-        </div>
-        <div :class="['w-full md:w-[56%]', fontStyles.bodyText, colorTextFooter, 'px-2 inline-flex gap-2.5']">
-          Discover fresh perspectives and stay informed with BlogPress, your daily dose of compelling blog posts.
-        </div>
+        </NuxtLink>
+        <p :class="[fontStyles.bodyText, 'text-(--light-blue) max-w-md']">
+          Discover fresh perspectives and stay informed with BlogPress, your daily dose of compelling campus stories.
+        </p>
       </div>
 
-      <div class="w-fit pt-2 flex flex-wrap justify-start items-start gap-16 box-border">
-        <div class="w-48 px-2 inline-flex flex-col justify-start items-start gap-6 pt-3">
-          <h2 :class="fontStyles.footerHeader">
+      <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-8">
+        <div class="flex flex-col items-start gap-4">
+          <h2 :class="[fontStyles.footerHeader, 'text-xs uppercase tracking-[0.2em]']">
+            Navigation
+          </h2>
+          <ul class="flex flex-col items-start gap-2.5 text-sm font-[Inter-Regular]">
+            <li>
+              <NuxtLink to="/" class="editorial-link text-(--white)">
+                Home
+              </NuxtLink>
+            </li>
+            <li>
+              <NuxtLink to="/blogs" class="editorial-link text-(--white)">
+                All Blogs
+              </NuxtLink>
+            </li>
+            <li>
+              <NuxtLink to="/search" class="editorial-link text-(--white)">
+                Search
+              </NuxtLink>
+            </li>
+            <li>
+              <NuxtLink to="/about" class="editorial-link text-(--white)">
+                About
+              </NuxtLink>
+            </li>
+          </ul>
+        </div>
+
+        <div class="flex flex-col items-start gap-4">
+          <h2 :class="[fontStyles.footerHeader, 'text-xs uppercase tracking-[0.2em]']">
             Contact
           </h2>
-          <div class="flex flex-col justify-start items-start gap-2">
-            <a href="#" :class="[fontStyles.bodyText, colorTextFooter]">
+          <div class="flex flex-col items-start gap-2.5 text-sm font-[Inter-Regular]">
+            <p class="text-(--light-blue) leading-relaxed">
               President University, Jl. Ki Hajar Dewantara
-            </a>
-            <a href="mailto:contact@blogpress.com" :class="[fontStyles.bodyText, colorTextFooter]">
+            </p>
+            <a href="mailto:contact@blogpress.com" class="editorial-link text-(--white)">
               contact@blogpress.com
             </a>
           </div>
         </div>
 
-        <div class="w-48 px-2 inline-flex flex-col justify-start items-start gap-6 pt-3">
-          <h2 :class="fontStyles.footerHeader">
+        <div class="flex flex-col items-start gap-4">
+          <h2 :class="[fontStyles.footerHeader, 'text-xs uppercase tracking-[0.2em]']">
             Community
           </h2>
-          <div class="flex flex-col justify-start items-start gap-2">
-            <a href="#" :class="[fontStyles.bodyText, colorTextFooter]">
-              LinkedIn
-            </a>
-            <a href="#" :class="[fontStyles.bodyText, colorTextFooter]">
-              Discord
-            </a>
+          <div class="flex flex-col items-start gap-2.5 text-sm font-[Inter-Regular]">
+            <NuxtLink to="/users" class="editorial-link text-(--white)">
+              Contributors
+            </NuxtLink>
+            <NuxtLink to="/getstarted" class="editorial-link text-(--white)">
+              Get Started
+            </NuxtLink>
+            <NuxtLink to="/create-post" class="editorial-link text-(--gold)">
+              Write a Post
+            </NuxtLink>
           </div>
         </div>
       </div>
     </div>
 
-    <div class="mx-2 self-stretch pb-3 border-b border-(--gold) inline-flex justify-start items-end gap-5">
-      <div class="w-80 inline-flex flex-col justify-start items-start gap-1">
-        <div class="h-4">
-          <p :class="[fontStyles.caption, 'text-(--gold)']">
-            © Blogpress 2026
-          </p>
-        </div>
-      </div>
+    <div class="pt-6 border-t border-(--gold) flex flex-wrap items-center justify-between gap-4">
+      <p :class="[fontStyles.caption, 'text-(--gold) uppercase tracking-[0.14em]']">
+        © Blogpress 2026
+      </p>
+      <p :class="[fontStyles.caption, 'text-(--light-blue) uppercase tracking-[0.14em]']">
+        Campus Editorial Archive
+      </p>
+    </div>
+
+    <!-- Monumental editorial brand signature echoing print-catalogue colophons -->
+    <div
+      aria-hidden="true"
+      class="w-full pt-2 select-none overflow-hidden"
+    >
+      <span class="block font-[Helvetica] font-normal uppercase text-(--white)/15 text-[clamp(3.2rem,14vw,11rem)] leading-[0.82] tracking-[-0.04em]">
+        BLOGPRESS
+      </span>
     </div>
   </footer>
 </template>

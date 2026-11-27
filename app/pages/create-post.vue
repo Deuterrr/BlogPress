@@ -1,7 +1,10 @@
 <script setup lang="ts">
-/** Authenticated blog authoring page with optional Cloudinary cover upload and tag selection. */
+/**
+ * Authenticated 7/5 Editorial Studio combining a live word-count and
+ * reading-time writer with a sticky card preview, Cloudinary upload, and tags.
+ */
 import type { TagDto } from '~~/shared/types/blog'
-import * as fontStyles from '~/utils/fontStyles'
+import { estimateReadTime } from '~/utils/editorial'
 
 const router = useRouter()
 const { loggedIn } = useUserSession()
@@ -11,6 +14,7 @@ const description = ref('')
 const content = ref('')
 const imageUrl = ref('')
 const imageFile = ref<File | null>(null)
+const localFilePreviewUrl = ref('')
 const selectedTags = ref<string[]>([])
 const isLoading = ref(false)
 const formError = ref<string | null>(null)
@@ -21,10 +25,43 @@ const { data: availableTags } = await useAsyncData<TagDto[]>(
   { default: () => [] },
 )
 
+const wordCount = computed(() =>
+  content.value.trim().split(/\s+/).filter(Boolean).length,
+)
+
+const liveReadTime = computed(() =>
+  estimateReadTime(content.value || description.value),
+)
+
+const previewImage = computed(() =>
+  localFilePreviewUrl.value || imageUrl.value.trim(),
+)
+
 function handleFileChange(event: Event) {
   const target = event.target as HTMLInputElement
   imageFile.value = target.files?.[0] ?? null
 }
+
+// Manage object URL lifecycle so switching or clearing local image files
+// never leaks browser memory.
+watch(imageFile, (file, _prev, onCleanup) => {
+  if (!import.meta.client) return
+  if (!file) {
+    localFilePreviewUrl.value = ''
+    return
+  }
+  const objectUrl = URL.createObjectURL(file)
+  localFilePreviewUrl.value = objectUrl
+  onCleanup(() => {
+    URL.revokeObjectURL(objectUrl)
+  })
+})
+
+onBeforeUnmount(() => {
+  if (import.meta.client && localFilePreviewUrl.value) {
+    URL.revokeObjectURL(localFilePreviewUrl.value)
+  }
+})
 
 function toggleTag(tagName: string) {
   if (selectedTags.value.includes(tagName)) {
@@ -79,117 +116,238 @@ async function handleSubmit() {
 </script>
 
 <template>
-  <div class="w-full max-w-2xl mx-auto px-6 py-12 flex flex-col gap-6">
-    <div class="flex flex-col gap-2">
-      <p :class="fontStyles.bodyHeader">
-        EDITOR
-      </p>
-      <h1 :class="[fontStyles.bodyTitle, 'text-(--dark-blue)']">
-        Create New Post
-      </h1>
-    </div>
+  <div class="w-full px-6 md:px-10 py-10 lg:py-14 border-l-4 lg:border-l-8 border-l-(--gold) flex-1 flex flex-col gap-10">
+    <header class="flex flex-col gap-4 border-b border-(--light-grey) pb-8">
+      <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs font-[Inter-Regular]">
+        <NuxtLink to="/" class="editorial-link text-(--dark-grey) hover:text-(--dark-blue)">
+          Home
+        </NuxtLink>
+        <span aria-hidden="true" class="text-(--gold)">/</span>
+        <span class="text-(--dark-blue) font-[Inter-SemiBold]">Create Post</span>
+      </nav>
+
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div class="flex flex-col gap-1.5">
+          <p class="text-[11px] font-[Inter-SemiBold] uppercase tracking-[0.2em] text-red-700">
+            Editorial Studio
+          </p>
+          <h1 class="font-[Helvetica] text-4xl sm:text-5xl leading-[1.02] tracking-[-0.03em] text-(--dark-blue)">
+            Create New Post
+          </h1>
+        </div>
+
+        <span
+          v-if="loggedIn"
+          class="text-[11px] font-[Inter-SemiBold] uppercase tracking-[0.16em] text-(--dark-grey)"
+        >
+          {{ wordCount }} {{ wordCount === 1 ? 'Word' : 'Words' }} · {{ liveReadTime }}
+        </span>
+      </div>
+    </header>
 
     <div
       v-if="!loggedIn"
-      class="p-6 bg-(--light-cream) border-l-4 border-(--gold) flex flex-col gap-3"
+      class="max-w-2xl p-8 bg-(--light-cream) border-t-4 border-(--gold) flex flex-col items-start gap-4"
     >
-      <p :class="fontStyles.bodyText">
+      <p class="font-[Inter-Regular] text-base text-(--dark-grey)">
         You need to sign in before publishing a blog post.
       </p>
-      <NuxtLink
-        to="/login"
-        class="w-fit px-5 py-2.5 bg-(--dark-blue) text-(--white) font-[Inter-SemiBold] no-underline"
-      >
-        Go to Login
+      <NuxtLink to="/login" class="editorial-btn">
+        <span>Go to Login</span>
+        <span class="editorial-btn-arrow" aria-hidden="true">→</span>
       </NuxtLink>
     </div>
 
-    <form v-else class="flex flex-col gap-5" @submit.prevent="handleSubmit">
-      <div class="flex flex-col gap-1.5">
-        <label for="post-title" :class="fontStyles.bodyTextBold">Title</label>
-        <input
-          id="post-title"
-          v-model="title"
-          type="text"
-          required
-          maxlength="200"
-          class="w-full p-3 border-2 border-(--light-grey) focus:outline-none focus:border-(--dark-blue-soft)"
-        >
-      </div>
-
-      <div class="flex flex-col gap-1.5">
-        <label for="post-description" :class="fontStyles.bodyTextBold">Short Description</label>
-        <textarea
-          id="post-description"
-          v-model="description"
-          rows="3"
-          maxlength="500"
-          class="w-full p-3 border-2 border-(--light-grey) focus:outline-none focus:border-(--dark-blue-soft)"
-        />
-      </div>
-
-      <div class="flex flex-col gap-1.5">
-        <label for="post-content" :class="fontStyles.bodyTextBold">Full Content</label>
-        <textarea
-          id="post-content"
-          v-model="content"
-          required
-          rows="10"
-          class="w-full p-3 border-2 border-(--light-grey) focus:outline-none focus:border-(--dark-blue-soft)"
-        />
-      </div>
-
-      <div class="flex flex-col gap-1.5">
-        <label for="post-image-file" :class="fontStyles.bodyTextBold">Featured Image (Upload)</label>
-        <input
-          id="post-image-file"
-          type="file"
-          accept="image/png, image/jpeg, image/gif, image/webp"
-          class="w-full p-2 border-2 border-(--light-grey)"
-          @change="handleFileChange"
-        >
-      </div>
-
-      <div class="flex flex-col gap-1.5">
-        <label for="post-image-url" :class="fontStyles.bodyTextBold">Or Cover Image URL</label>
-        <input
-          id="post-image-url"
-          v-model="imageUrl"
-          type="url"
-          placeholder="https://..."
-          class="w-full p-3 border-2 border-(--light-grey) focus:outline-none focus:border-(--dark-blue-soft)"
-        >
-      </div>
-
-      <div v-if="availableTags && availableTags.length" class="flex flex-col gap-2">
-        <span :class="fontStyles.bodyTextBold">Tags</span>
-        <div class="flex flex-wrap gap-3">
+    <div v-else class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+      <!-- Left 7-column editorial composition form -->
+      <form class="lg:col-span-7 flex flex-col gap-6" @submit.prevent="handleSubmit">
+        <div class="flex flex-col gap-1.5">
           <label
-            v-for="tag in availableTags"
-            :key="tag.id"
-            class="inline-flex items-center gap-2 px-3 py-1.5 bg-(--light-cream) border border-(--gold) cursor-pointer"
+            for="post-title"
+            class="text-[11px] font-[Inter-SemiBold] uppercase tracking-[0.14em] text-(--dark-grey)"
           >
-            <input
-              type="checkbox"
-              :checked="selectedTags.includes(tag.name)"
-              @change="toggleTag(tag.name)"
-            >
-            <span class="font-[Inter-Regular] text-sm">{{ tag.name }}</span>
+            Title
           </label>
+          <input
+            id="post-title"
+            v-model="title"
+            type="text"
+            required
+            maxlength="200"
+            placeholder="Headline for your dispatch"
+            class="editorial-underline-input font-[Helvetica] text-2xl text-(--dark-blue) placeholder:text-(--dark-grey)/60"
+          >
         </div>
-      </div>
 
-      <p v-if="formError" class="text-red-700 font-[Inter-Regular]">
-        {{ formError }}
-      </p>
+        <div class="flex flex-col gap-1.5">
+          <label
+            for="post-description"
+            class="text-[11px] font-[Inter-SemiBold] uppercase tracking-[0.14em] text-(--dark-grey)"
+          >
+            Short Description
+          </label>
+          <textarea
+            id="post-description"
+            v-model="description"
+            rows="3"
+            maxlength="500"
+            placeholder="A concise summary shown on cards and search results"
+            class="w-full px-3 py-3 border border-(--light-grey) bg-(--white) font-[Inter-Regular] text-(--black) focus:border-(--dark-blue) focus:outline-none focus-visible:outline-2 focus-visible:outline-(--dark-blue-soft) focus-visible:outline-offset-2"
+          />
+        </div>
 
-      <button
-        type="submit"
-        :disabled="isLoading"
-        class="w-fit px-6 py-3 bg-(--dark-blue) text-(--white) font-[Inter-SemiBold] cursor-pointer hover:bg-(--dark-blue-soft) transition-colors disabled:opacity-50"
+        <div class="flex flex-col gap-1.5">
+          <div class="flex items-center justify-between">
+            <label
+              for="post-content"
+              class="text-[11px] font-[Inter-SemiBold] uppercase tracking-[0.14em] text-(--dark-grey)"
+            >
+              Full Content
+            </label>
+            <span class="text-[11px] font-[Inter-Regular] uppercase tracking-[0.12em] text-(--dark-grey)">
+              {{ wordCount }} words · {{ liveReadTime }}
+            </span>
+          </div>
+          <textarea
+            id="post-content"
+            v-model="content"
+            required
+            rows="12"
+            placeholder="Write the full article..."
+            class="w-full px-3 py-3 border border-(--light-grey) bg-(--white) font-[Inter-Regular] text-(--black) leading-relaxed focus:border-(--dark-blue) focus:outline-none focus-visible:outline-2 focus-visible:outline-(--dark-blue-soft) focus-visible:outline-offset-2"
+          />
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="flex flex-col gap-1.5">
+            <label
+              for="post-image-file"
+              class="text-[11px] font-[Inter-SemiBold] uppercase tracking-[0.14em] text-(--dark-grey)"
+            >
+              Featured Image (Upload)
+            </label>
+            <input
+              id="post-image-file"
+              type="file"
+              accept="image/png, image/jpeg, image/gif, image/webp"
+              class="w-full px-3 py-2.5 border border-(--light-grey) bg-(--white) font-[Inter-Regular] text-sm text-(--dark-grey) focus:border-(--dark-blue) focus:outline-none focus-visible:outline-2 focus-visible:outline-(--dark-blue-soft) focus-visible:outline-offset-2"
+              @change="handleFileChange"
+            >
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label
+              for="post-image-url"
+              class="text-[11px] font-[Inter-SemiBold] uppercase tracking-[0.14em] text-(--dark-grey)"
+            >
+              Or Cover Image URL
+            </label>
+            <input
+              id="post-image-url"
+              v-model="imageUrl"
+              type="url"
+              placeholder="https://..."
+              class="editorial-underline-input font-[Inter-Regular] text-sm"
+            >
+          </div>
+        </div>
+
+        <div v-if="availableTags && availableTags.length" class="flex flex-col gap-2.5">
+          <span class="text-[11px] font-[Inter-SemiBold] uppercase tracking-[0.14em] text-(--dark-grey)">
+            Topics
+          </span>
+          <div class="flex flex-wrap gap-2.5">
+            <label
+              v-for="tag in availableTags"
+              :key="tag.id"
+              class="inline-flex items-center gap-2 px-3 py-1.5 border cursor-pointer transition-colors"
+              :class="
+                selectedTags.includes(tag.name)
+                  ? 'bg-(--dark-blue) text-(--white) border-(--dark-blue)'
+                  : 'bg-(--light-cream) text-(--dark-blue) border-(--gold) hover:border-(--dark-blue)'
+              "
+            >
+              <input
+                type="checkbox"
+                :checked="selectedTags.includes(tag.name)"
+                class="accent-(--dark-blue)"
+                @change="toggleTag(tag.name)"
+              >
+              <span class="font-[Inter-SemiBold] text-[11px] uppercase tracking-[0.12em]">
+                {{ tag.name }}
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <p v-if="formError" class="text-sm text-red-700 font-[Inter-Regular]">
+          {{ formError }}
+        </p>
+
+        <div class="pt-2">
+          <button
+            type="submit"
+            :disabled="isLoading"
+            class="editorial-btn cursor-pointer disabled:opacity-50"
+          >
+            <span>{{ isLoading ? 'Publishing...' : 'Publish Dispatch' }}</span>
+            <span class="editorial-btn-arrow" aria-hidden="true">→</span>
+          </button>
+        </div>
+      </form>
+
+      <!-- Right 5-column sticky Live Editorial Preview -->
+      <aside
+        aria-label="Live editorial card preview"
+        class="lg:col-span-5 lg:sticky lg:top-28 lg:self-start bg-(--light-cream) border-t-2 border-(--gold) p-6 flex flex-col gap-5"
       >
-        {{ isLoading ? 'Publishing...' : 'Publish' }}
-      </button>
-    </form>
+        <div class="flex items-center justify-between border-b border-(--gold) pb-2">
+          <span class="text-[11px] font-[Inter-SemiBold] uppercase tracking-[0.18em] text-(--dark-blue)">
+            Live Card Preview
+          </span>
+          <span class="text-[11px] font-[Inter-SemiBold] uppercase tracking-[0.14em] text-(--dark-grey)">
+            {{ liveReadTime }}
+          </span>
+        </div>
+
+        <div class="aspect-[16/10] w-full overflow-hidden bg-(--white)">
+          <img
+            v-if="previewImage"
+            :src="previewImage"
+            :alt="title || 'Preview cover'"
+            class="w-full h-full object-cover"
+          >
+          <div
+            v-else
+            class="w-full h-full border border-(--gold) p-5 flex flex-col justify-between"
+          >
+            <span class="text-[11px] font-[Inter-SemiBold] uppercase tracking-[0.16em] text-(--dark-blue-soft)">
+              {{ selectedTags[0] || 'Editorial' }}
+            </span>
+            <span class="font-[Helvetica] text-xl leading-tight text-(--dark-blue) line-clamp-2">
+              {{ title || 'Your headline appears here' }}
+            </span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <span
+            v-for="tag in (selectedTags.length ? selectedTags : ['Editorial'])"
+            :key="tag"
+            class="text-[11px] font-[Inter-SemiBold] uppercase tracking-[0.14em] text-(--dark-blue-soft)"
+          >
+            {{ tag }}
+          </span>
+        </div>
+
+        <h2 class="font-[Helvetica] text-2xl leading-[1.12] tracking-[-0.02em] text-(--dark-blue)">
+          {{ title || 'Untitled Campus Dispatch' }}
+        </h2>
+
+        <p class="font-[Inter-Regular] text-sm leading-relaxed text-(--dark-grey) line-clamp-3">
+          {{ description || content || 'Start typing your summary or article body to preview how your dispatch will appear across the archive.' }}
+        </p>
+      </aside>
+    </div>
   </div>
 </template>

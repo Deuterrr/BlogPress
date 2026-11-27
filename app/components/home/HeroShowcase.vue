@@ -5,6 +5,7 @@
  * stacking naturally on smaller viewports.
  */
 import type { BlogDto } from '~~/shared/types/blog'
+import { estimateReadTime, formatEditorialDate, getAuthorLabel } from '~/utils/editorial'
 
 const AUTOPLAY_INTERVAL_MS = 5000 // Pause before advancing to next featured story
 
@@ -21,17 +22,6 @@ let autoplayTimer: ReturnType<typeof setInterval> | undefined
 const activeSlide = computed(() => slides.value[activeIndex.value] ?? null)
 
 const formatSlideNumber = (idx: number) => String(idx + 1).padStart(2, '0')
-
-// Format dates in UTC so SSR and client hydration output identical strings.
-const formatUtcDate = (iso: string) => {
-  if (!iso) return ''
-  return new Date(iso).toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    timeZone: 'UTC',
-  })
-}
 
 const nextSlide = () => {
   if (slides.value.length <= 1) return
@@ -113,23 +103,27 @@ onBeforeUnmount(() => {
           </span>
           <span aria-hidden="true" class="text-(--gold)">/</span>
           <time :datetime="activeSlide.timestamps.postedAt" class="text-(--dark-grey)">
-            {{ formatUtcDate(activeSlide.timestamps.postedAt) }}
+            {{ formatEditorialDate(activeSlide.timestamps.postedAt) }}
           </time>
           <span aria-hidden="true" class="hidden sm:inline text-(--light-grey)">·</span>
           <span class="hidden sm:inline text-(--dark-grey)">
-            {{ activeSlide.author.displayName || activeSlide.author.email }}
+            {{ getAuthorLabel(activeSlide.author) }}
+          </span>
+          <span aria-hidden="true" class="hidden md:inline text-(--light-grey)">·</span>
+          <span class="hidden md:inline text-(--dark-blue-soft)">
+            {{ estimateReadTime(activeSlide.content || activeSlide.description) }}
           </span>
         </div>
 
         <div class="text-[11px] font-[Inter-SemiBold] uppercase tracking-[0.16em] text-(--dark-grey)">
-          {{ formatSlideNumber(activeIndex) }} / {{ formatSlideNumber(slides.length - 1) }}
+          Issue {{ formatSlideNumber(activeIndex) }} / {{ formatSlideNumber(slides.length - 1) }}
         </div>
       </div>
 
       <!-- Asymmetric 12-column editorial feature split -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center my-auto">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center my-auto">
         <div class="lg:col-span-5 flex flex-col items-start gap-5 order-2 lg:order-1">
-          <h1 class="font-[Helvetica] text-3xl sm:text-4xl lg:text-[3rem] leading-[1.05] tracking-[-0.03em] text-(--dark-blue)">
+          <h1 class="font-[Helvetica] text-3xl sm:text-4xl lg:text-[3.1rem] leading-[1.04] tracking-[-0.03em] text-(--dark-blue)">
             <NuxtLink
               :to="`/blogs/${activeSlide.id}`"
               class="editorial-link text-inherit"
@@ -149,8 +143,8 @@ onBeforeUnmount(() => {
         </div>
 
         <!-- Crossfade visual stage; hero photography stays vivid without grayscale hover. -->
-        <div class="lg:col-span-7 order-1 lg:order-2">
-          <div class="relative w-full aspect-[16/10] lg:h-[58vh] lg:aspect-auto overflow-hidden bg-(--light-cream)">
+        <div class="lg:col-span-7 order-1 lg:order-2 flex flex-col gap-2.5">
+          <div class="relative w-full aspect-[16/10] lg:h-[56vh] lg:aspect-auto overflow-hidden bg-(--light-cream)">
             <NuxtLink
               v-for="(slide, idx) in slides"
               :key="slide.id"
@@ -181,6 +175,11 @@ onBeforeUnmount(() => {
                 </p>
               </div>
             </NuxtLink>
+          </div>
+
+          <div class="hidden lg:flex items-center justify-between text-[11px] font-[Inter-Regular] uppercase tracking-[0.14em] text-(--dark-grey)">
+            <span>Fig. {{ formatSlideNumber(activeIndex) }} — {{ activeSlide.tags[0] || 'Featured Dispatch' }}</span>
+            <span>{{ getAuthorLabel(activeSlide.author) }}</span>
           </div>
         </div>
       </div>

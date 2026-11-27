@@ -1,29 +1,33 @@
 <script setup lang="ts">
 /**
- * Editorial article card supporting full-width lead and 2-column grid variants.
+ * Editorial article card supporting full-width lead and 2-column grid variants
+ * with organic print-inspired aspect ratios and reading-time metadata.
  */
 import type { BlogDto } from '~~/shared/types/blog'
+import { estimateReadTime, formatEditorialDate, getAuthorLabel } from '~/utils/editorial'
+
+const ASPECT_CLASSES = {
+  wide: 'aspect-[16/10]',
+  classic: 'aspect-[4/3]',
+  portrait: 'aspect-[5/4]',
+} as const
 
 const props = defineProps<{
   blog: BlogDto
   variant: 'lead' | 'grid'
+  aspectVariant?: 'wide' | 'classic' | 'portrait'
 }>()
 
-// Format dates in UTC so SSR and client hydration render identical strings.
-const formattedDate = computed(() => {
-  const iso = props.blog.timestamps.postedAt
-  if (!iso) return ''
-  return new Date(iso).toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    timeZone: 'UTC',
-  })
-})
-
+const formattedDate = computed(() => formatEditorialDate(props.blog.timestamps.postedAt))
+const readTime = computed(() => estimateReadTime(props.blog.content || props.blog.description))
 const primaryTag = computed(() => props.blog.tags[0] || 'Editorial')
-const authorName = computed(() => props.blog.author.displayName || props.blog.author.email)
+const authorName = computed(() => getAuthorLabel(props.blog.author))
 const excerpt = computed(() => props.blog.description || props.blog.content)
+
+const mediaAspectClass = computed(() => {
+  if (props.variant === 'lead') return ASPECT_CLASSES.wide
+  return ASPECT_CLASSES[props.aspectVariant ?? 'classic']
+})
 </script>
 
 <template>
@@ -31,7 +35,7 @@ const excerpt = computed(() => props.blog.description || props.blog.content)
     <NuxtLink
       :to="`/blogs/${blog.id}`"
       class="editorial-media-link block w-full overflow-hidden bg-(--light-cream)"
-      :class="variant === 'lead' ? 'aspect-[16/10]' : 'aspect-[4/3]'"
+      :class="mediaAspectClass"
     >
       <img
         v-if="blog.image"
@@ -61,6 +65,8 @@ const excerpt = computed(() => props.blog.description || props.blog.content)
       <span class="text-(--dark-blue-soft)">
         {{ primaryTag }}
       </span>
+      <span aria-hidden="true" class="text-(--light-grey)">·</span>
+      <span>{{ readTime }}</span>
       <template v-if="variant === 'lead'">
         <span aria-hidden="true" class="text-(--light-grey)">·</span>
         <span>{{ authorName }}</span>

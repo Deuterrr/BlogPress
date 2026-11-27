@@ -4,6 +4,7 @@
  * square In Focus visual dispatches, and Campus Desk navigation shortcuts.
  */
 import type { BlogDto } from '~~/shared/types/blog'
+import { formatEditorialDate, getAuthorLabel } from '~/utils/editorial'
 
 defineProps<{
   announcements: BlogDto[]
@@ -11,17 +12,6 @@ defineProps<{
 }>()
 
 const formatItemIndex = (idx: number) => String(idx + 1).padStart(2, '0')
-
-// Format dates in UTC so SSR and client hydration render identical strings.
-const formatUtcDate = (iso: string) => {
-  if (!iso) return ''
-  return new Date(iso).toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    timeZone: 'UTC',
-  })
-}
 </script>
 
 <template>
@@ -50,7 +40,7 @@ const formatUtcDate = (iso: string) => {
             <span class="text-(--dark-blue-soft)">{{ formatItemIndex(idx) }}</span>
             <span aria-hidden="true" class="text-(--gold)">/</span>
             <time :datetime="item.timestamps.postedAt">
-              {{ formatUtcDate(item.timestamps.postedAt) }}
+              {{ formatEditorialDate(item.timestamps.postedAt) }}
             </time>
           </div>
 
@@ -114,7 +104,7 @@ const formatUtcDate = (iso: string) => {
 
           <div class="flex flex-col gap-1">
             <span class="text-[11px] font-[Inter-SemiBold] uppercase tracking-[0.12em] text-(--dark-grey) truncate">
-              {{ item.author.displayName || item.author.email }}
+              {{ getAuthorLabel(item.author) }}
             </span>
 
             <h3 class="font-[Inter-SemiBold] text-sm leading-snug text-(--black) line-clamp-2">

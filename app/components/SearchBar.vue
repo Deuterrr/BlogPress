@@ -68,6 +68,14 @@ const handleSubmit = () => {
   void runSearch(query.value, props.selectedTag)
 }
 
+const clearQuery = () => {
+  query.value = ''
+}
+
+defineExpose({
+  clearQuery,
+})
+
 onBeforeUnmount(() => {
   clearTimeout(debounceTimer)
   activeController?.abort()
@@ -75,20 +83,31 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <form class="flex flex-col sm:flex-row gap-3 w-full max-w-2xl" @submit.prevent="handleSubmit">
-    <input
-      v-model="query"
-      type="search"
-      maxlength="200"
-      aria-label="Search blog posts"
-      placeholder="Search blogs by title, description, or content..."
-      class="flex-1 px-4 py-3 border-2 border-(--light-grey) bg-(--white) text-(--black) font-[Inter-Regular] focus:outline-none focus:border-(--dark-blue-soft)"
-    >
+  <form class="flex flex-col gap-4 w-full" @submit.prevent="handleSubmit">
+    <div class="flex flex-col gap-1.5">
+      <label
+        for="archive-search-input"
+        class="text-[11px] font-[Inter-SemiBold] uppercase tracking-[0.16em] text-(--dark-grey)"
+      >
+        Search Keywords
+      </label>
+      <input
+        id="archive-search-input"
+        v-model="query"
+        type="search"
+        maxlength="200"
+        aria-label="Search blog posts"
+        placeholder="Title, description, or article body..."
+        class="editorial-underline-input font-[Inter-Regular] text-base placeholder:text-(--dark-grey)"
+      >
+    </div>
+
     <button
       type="submit"
-      class="px-6 py-3 bg-(--dark-blue) text-(--white) font-[Inter-SemiBold] cursor-pointer hover:bg-(--dark-blue-soft) transition-colors"
+      class="editorial-btn cursor-pointer justify-center w-full sm:w-fit"
     >
-      Search
+      <span>Search</span>
+      <span class="editorial-btn-arrow" aria-hidden="true">→</span>
     </button>
   </form>
 </template>

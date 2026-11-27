@@ -206,9 +206,43 @@ html {
 .editorial-link:focus-visible,
 .editorial-cta-link:focus-visible,
 .editorial-media-link:focus-visible,
-.editorial-btn:focus-visible {
+.editorial-btn:focus-visible,
+.editorial-underline-input:focus-visible {
   outline: 2px solid var(--dark-blue-soft);
   outline-offset: 3px;
+}
+
+/* Bottom-ruled editorial input echoing minimalist print directory forms. */
+.editorial-underline-input {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--light-grey);
+  border-radius: 0;
+  background-color: transparent;
+  padding: 0.75rem 0.25rem;
+  color: var(--black);
+  transition: border-color 0.3s ease-in-out;
+}
+
+.editorial-underline-input:focus {
+  border-bottom-color: var(--dark-blue);
+  outline: none;
+}
+
+/* Borderless archive row highlighting warmly on hover like a reference index. */
+.editorial-table-row {
+  transition: background-color 0.3s ease-in-out;
+}
+
+.editorial-table-row:hover {
+  background-color: var(--light-cream);
+}
+
+.hamburger-bar {
+  transition:
+    transform 0.35s ease-in-out,
+    opacity 0.25s ease-in-out,
+    background-color 0.25s ease-in-out;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -217,7 +251,10 @@ html {
   .editorial-cta-link::after,
   .editorial-media-link img,
   .editorial-btn,
-  .editorial-btn-arrow {
+  .editorial-btn-arrow,
+  .editorial-underline-input,
+  .editorial-table-row,
+  .hamburger-bar {
     transition: none;
   }
 
