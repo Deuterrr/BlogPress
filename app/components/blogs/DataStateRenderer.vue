@@ -5,6 +5,10 @@ import { FetchStatus } from '~~/shared/types/blog'
 defineProps<{
   fetchStatus: FetchStatusValue
 }>()
+
+const emit = defineEmits<{
+  retry: []
+}>()
 </script>
 
 <template>
@@ -15,7 +19,7 @@ defineProps<{
     v-else-if="fetchStatus === FetchStatus.CONNECTION_ERROR || fetchStatus === FetchStatus.UNKNOWN_ERROR"
     name="error"
   >
-    <BlogsFetchError />
+    <BlogsFetchError @retry="emit('retry')" />
   </slot>
   <slot v-else-if="fetchStatus === FetchStatus.EMPTY" name="empty">
     <BlogsEmptyBlogs />

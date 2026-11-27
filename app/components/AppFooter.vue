@@ -1,60 +1,80 @@
 <script setup lang="ts">
-/** Editorial dark-blue footer with gold section headings and copyright rule. */
+/** Warm Broadsheet dark heritage-navy editorial colophon footer. */
 import * as fontStyles from '~/utils/fontStyles'
+import { pageContainer } from '~/utils/layout'
 
-const colorTextFooter = 'text-(--white)'
+const currentYear = new Date().getFullYear()
 </script>
 
 <template>
-  <footer class="flex px-10 py-12 bg-(--dark-blue) flex-col gap-12 overflow-hidden">
-    <div class="flex flex-col md:flex-row gap-10 justify-between">
-      <div class="flex-1 inline-flex flex-col items-start gap-8">
-        <div :class="[fontStyles.pageTitle, colorTextFooter, 'text-7xl pl-1']">
-          Blogpress
+  <footer class="mt-20 bg-(--navy) text-(--paper) border-t border-(--navy-soft)">
+    <div :class="[pageContainer, 'py-14 sm:py-16 flex flex-col gap-12']">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-10">
+        <div class="md:col-span-6 flex flex-col gap-4 max-w-md">
+          <NuxtLink
+            to="/"
+            class="font-serif text-3xl sm:text-4xl tracking-[-0.025em] text-(--paper) no-underline w-fit"
+          >
+            Blogpress
+          </NuxtLink>
+          <p class="font-sans text-sm leading-[1.7] text-(--paper)/75">
+            A digital campus wall magazine built for clarity—bringing official notices,
+            informatics updates, and student stories out of ephemeral group chats and into
+            a lasting editorial archive.
+          </p>
         </div>
-        <div :class="['w-full md:w-[56%]', fontStyles.bodyText, colorTextFooter, 'px-2 inline-flex gap-2.5']">
-          Discover fresh perspectives and stay informed with BlogPress, your daily dose of compelling blog posts.
-        </div>
-      </div>
 
-      <div class="w-fit pt-2 flex flex-wrap justify-start items-start gap-16 box-border">
-        <div class="w-48 px-2 inline-flex flex-col justify-start items-start gap-6 pt-3">
+        <div class="md:col-span-3 flex flex-col gap-4">
           <h2 :class="fontStyles.footerHeader">
-            Contact
+            Directory
           </h2>
-          <div class="flex flex-col justify-start items-start gap-2">
-            <a href="#" :class="[fontStyles.bodyText, colorTextFooter]">
-              President University, Jl. Ki Hajar Dewantara
-            </a>
-            <a href="mailto:contact@blogpress.com" :class="[fontStyles.bodyText, colorTextFooter]">
+          <ul class="flex flex-col gap-2.5 text-sm text-(--paper)/80">
+            <li>
+              <NuxtLink to="/" class="hover:text-(--paper) transition-colors no-underline">
+                Bulletin Board
+              </NuxtLink>
+            </li>
+            <li>
+              <NuxtLink to="/blogs" class="hover:text-(--paper) transition-colors no-underline">
+                Full Archive
+              </NuxtLink>
+            </li>
+            <li>
+              <NuxtLink to="/search" class="hover:text-(--paper) transition-colors no-underline">
+                Search Index
+              </NuxtLink>
+            </li>
+            <li>
+              <NuxtLink to="/about" class="hover:text-(--paper) transition-colors no-underline">
+                About &amp; Manifesto
+              </NuxtLink>
+            </li>
+          </ul>
+        </div>
+
+        <div class="md:col-span-3 flex flex-col gap-4">
+          <h2 :class="fontStyles.footerHeader">
+            Editorial Desk
+          </h2>
+          <div class="flex flex-col gap-2.5 text-sm text-(--paper)/80 leading-[1.6]">
+            <p>President University<br>Jl. Ki Hajar Dewantara, Cikarang</p>
+            <a
+              href="mailto:contact@blogpress.com"
+              class="text-(--brass-soft) hover:text-(--paper) transition-colors no-underline w-fit"
+            >
               contact@blogpress.com
             </a>
           </div>
         </div>
-
-        <div class="w-48 px-2 inline-flex flex-col justify-start items-start gap-6 pt-3">
-          <h2 :class="fontStyles.footerHeader">
-            Community
-          </h2>
-          <div class="flex flex-col justify-start items-start gap-2">
-            <a href="#" :class="[fontStyles.bodyText, colorTextFooter]">
-              LinkedIn
-            </a>
-            <a href="#" :class="[fontStyles.bodyText, colorTextFooter]">
-              Discord
-            </a>
-          </div>
-        </div>
       </div>
-    </div>
 
-    <div class="mx-2 self-stretch pb-3 border-b border-(--gold) inline-flex justify-start items-end gap-5">
-      <div class="w-80 inline-flex flex-col justify-start items-start gap-1">
-        <div class="h-4">
-          <p :class="[fontStyles.caption, 'text-(--gold)']">
-            © Blogpress 2026
-          </p>
-        </div>
+      <div class="pt-6 border-t border-(--brass)/35 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <p class="font-mono text-[11px] uppercase tracking-[0.14em] text-(--brass-soft)">
+          © {{ currentYear }} Blogpress Editorial Board
+        </p>
+        <p class="font-mono text-[11px] uppercase tracking-[0.14em] text-(--paper)/50">
+          Informatics Digital Wall Magazine
+        </p>
       </div>
     </div>
   </footer>

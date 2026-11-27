@@ -1,64 +1,57 @@
 @import "tailwindcss";
 
-@font-face {
-  font-family: 'Helvetica';
-  src: url('../fonts/Helvetica.ttf') format('truetype');
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Inter-Light';
-  src: url('../fonts/Inter_28pt-Light.ttf') format('truetype');
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Inter-Regular';
-  src: url('../fonts/Inter_28pt-Regular.ttf') format('truetype');
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Inter-SemiBold';
-  src: url('../fonts/Inter_28pt-SemiBold.ttf') format('truetype');
-  font-display: swap;
+@theme {
+  --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
 }
 
 :root {
-  --font-title-size: 3rem;
-  --font-header-section-size: 1.2rem;
-  --font-header-details-size: 2.2rem;
-  --font-text-size: 1.1rem;
-  --font-alt-size: 0.92rem;
+  /* Warm Broadsheet editorial palette */
+  --paper: #faf8f4;
+  --paper-elevated: #ffffff;
+  --paper-soft: #f2ede4;
+  --ink: #171717;
+  --ink-muted: #5c5a55;
+  --ink-faint: #8c887f;
+  --navy: #1b324b;
+  --navy-soft: #2b4766;
+  --brass: #b5925b;
+  --brass-soft: #dfcfb3;
+  --rule: #e4dfd5;
+  --rule-strong: #cfc8ba;
+  --crimson: #9f2b2b;
 
-  --tracking-title: -2.6px;
-  --tracking-title-medium: -2px;
-  --tracking-header-section: 4px;
-  --tracking-header-details: 0.4px;
-  --tracking-text: 0.4px;
-  --tracking-alt: 0px;
-
-  --leading-title-size: 2.8rem;
-  --leading-header-section-size: 2.4rem;
-  --leading-header-details-size: 2.4rem;
-  --leading-text-size: 1.4rem;
-  --leading-alt-size: 0.6rem;
-
-  --white: #ffffff;
-  --black: #000000;
-  --light-blue: #c4d1d8;
-  --dark-blue: #142c47;
-  --dark-blue-soft: #254367;
-  --gold: #f0d097;
-  --light-cream: #fcf3ea;
-  --light-grey: #d4d5d5;
-  --dark-grey: #595958;
+  /* Harmonized aliases preserving legacy page styles without visual clash */
+  --white: var(--paper-elevated);
+  --black: var(--ink);
+  --light-blue: #d9e1e7;
+  --dark-blue: var(--navy);
+  --dark-blue-soft: var(--navy-soft);
+  --gold: var(--brass);
+  --light-cream: var(--paper-soft);
+  --light-grey: var(--rule);
+  --dark-grey: var(--ink-muted);
 }
 
 html {
   overflow-x: hidden;
-  background-color: var(--white);
-  color: var(--black);
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  background-color: var(--paper);
+  color: var(--ink);
+}
+
+::selection {
+  background-color: var(--brass-soft);
+  color: var(--ink);
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -70,27 +63,26 @@ html {
   scrollbar-width: none;
 }
 
-.animated-bottom-border {
+/* Subtle editorial link underline reveal */
+.editorial-link {
   position: relative;
 }
 
-.animated-bottom-border::after {
+.editorial-link::after {
   content: '';
   position: absolute;
-  bottom: 0;
   left: 0;
-  height: 8px;
+  bottom: -2px;
   width: 100%;
-  background-color: var(--light-grey);
-  transform: scaleY(0);
-  transform-origin: bottom;
-  opacity: 0;
-  transition:
-    transform 0.3s ease-in-out,
-    opacity 0.3s ease-in-out;
+  height: 1px;
+  background-color: currentColor;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.animated-bottom-border:hover::after {
-  transform: scaleY(1);
-  opacity: 1;
+.editorial-link:hover::after,
+.editorial-link[data-active='true']::after {
+  transform: scaleX(1);
+  transform-origin: left;
 }

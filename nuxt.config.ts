@@ -17,7 +17,7 @@ export default defineNuxtConfig({
 
   app: {
     head: {
-      title: 'Blogpress',
+      title: 'Blogpress — Campus Wall Magazine',
       htmlAttrs: {
         lang: 'en',
       },
@@ -26,7 +26,18 @@ export default defineNuxtConfig({
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
         {
           name: 'description',
-          content: 'Discover fresh perspectives and stay informed with BlogPress.',
+          content:
+            'Blogpress — Digital campus wall magazine for official notices, informatics dispatches, events, and student stories.',
+        },
+      ],
+      // Free OFL Google Fonts pairing: Newsreader (optical serif) for editorial
+      // authority, Plus Jakarta Sans for readable UI/copy, IBM Plex Mono for metadata.
+      link: [
+        { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
+        { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
+        {
+          rel: 'stylesheet',
+          href: 'https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap',
         },
       ],
     },

@@ -1,156 +1,145 @@
 <script setup lang="ts">
 /**
- * Fixed top editorial navigation bar with double-rule bottom divider and
- * full-screen mobile slide-out drawer.
+ * Minimalist Warm Broadsheet sticky masthead navigation.
+ * Keeps public navigation strictly reader-focused (Board, Archive, Search, About)
+ * without auth or authoring clutter.
  */
 import * as fontStyles from '~/utils/fontStyles'
+import { pageContainer } from '~/utils/layout'
 
 const route = useRoute()
-const { loggedIn, user } = useUserSession()
 const isOpen = ref(false)
 
-const toggleMenu = () => {
-  isOpen.value = !isOpen.value
+const navItems = [
+  { label: 'Board', to: '/' },
+  { label: 'Archive', to: '/blogs' },
+  { label: 'Search', to: '/search' },
+  { label: 'About', to: '/about' },
+] as const
+
+const isActive = (path: string) => {
+  if (path === '/') return route.path === '/'
+  return route.path === path || route.path.startsWith(`${path}/`)
 }
 
-const closeMenu = () => {
-  isOpen.value = false
-}
-
-const navLinksStyle = (path: string) => [
-  fontStyles.navText,
-  'overflow-x-hidden text-center pt-1 px-3 inline-block',
-  'hover:font-[Inter-SemiBold] hover:tracking-[-0.2px] hover:border-(--light-grey) hover:text-(--black)',
-  route.path === path
-    ? 'font-[Inter-SemiBold] border-(--light-grey) text-(--dark-grey) tracking-[-0.2px] pb-2 border-b-8'
-    : 'text-(--dark-grey) border-(--white) pb-4 animated-bottom-border',
-]
-
-const userInitial = computed(() => {
-  const label = user.value?.displayName || user.value?.email || ''
-  return label ? label.slice(0, 1).toUpperCase() : ''
-})
+watch(
+  () => route.path,
+  () => {
+    isOpen.value = false
+  },
+)
 </script>
 
 <template>
-  <!-- Desktop navbar: z-300 keeps fixed header above editorial content -->
-  <div class="fixed top-0 left-0 hidden md:flex flex-col w-full items-center z-300 bg-(--white)">
-    <nav class="grid grid-cols-2 w-full pt-6">
-      <div class="flex items-end pl-11 gap-12">
-        <NuxtLink
-          to="/"
-          :class="[fontStyles.pageTitle, 'text-(--dark-blue-soft) pb-4 no-underline']"
-        >
+  <!-- Sticky translucent paper masthead with single 1px archival hairline -->
+  <header class="sticky top-0 z-40 w-full bg-(--paper)/92 backdrop-blur-md border-b border-(--rule)">
+    <div :class="[pageContainer, 'h-18 sm:h-20 flex items-center justify-between gap-6']">
+      <NuxtLink
+        to="/"
+        class="flex items-baseline gap-3 no-underline group"
+      >
+        <span :class="[fontStyles.mastheadWordmark, 'group-hover:text-(--ink) transition-colors']">
           Blogpress
+        </span>
+        <span class="hidden sm:inline-block font-mono text-[10px] uppercase tracking-[0.2em] text-(--ink-faint) border-l border-(--rule-strong) pl-3">
+          Wall Magazine
+        </span>
+      </NuxtLink>
+
+      <!-- Desktop navigation -->
+      <nav aria-label="Primary navigation" class="hidden md:flex items-center gap-8">
+        <NuxtLink
+          v-for="item in navItems"
+          :key="item.to"
+          :to="item.to"
+          :data-active="isActive(item.to)"
+          :class="[
+            fontStyles.navText,
+            'editorial-link py-1 no-underline transition-colors',
+            isActive(item.to)
+              ? 'text-(--navy)'
+              : 'text-(--ink-muted) hover:text-(--ink)',
+          ]"
+        >
+          {{ item.label }}
         </NuxtLink>
-        <div class="flex flex-row">
-          <ul class="flex flex-row items-end">
-            <li class="flex items-end">
-              <NuxtLink to="/" :class="navLinksStyle('/')">Home</NuxtLink>
-            </li>
-            <li class="flex items-end">
-              <NuxtLink to="/search" :class="navLinksStyle('/search')">Search</NuxtLink>
-            </li>
-            <li class="flex items-end">
-              <NuxtLink to="/blogs" :class="navLinksStyle('/blogs')">All Blogs</NuxtLink>
-            </li>
-            <li class="flex items-end">
-              <NuxtLink to="/about" :class="navLinksStyle('/about')">About</NuxtLink>
-            </li>
-          </ul>
-        </div>
-      </div>
+      </nav>
 
-      <div class="flex flex-row gap-12 items-center justify-end pr-12">
-        <div class="flex flex-row h-full">
-          <ul class="flex flex-row">
-            <li class="flex items-end">
-              <NuxtLink to="/create-post" :class="navLinksStyle('/create-post')">Create</NuxtLink>
-            </li>
-            <li class="flex items-end">
-              <NuxtLink
-                :to="loggedIn ? '/profile' : '/login'"
-                :class="navLinksStyle(loggedIn ? '/profile' : '/login')"
-              >
-                {{ loggedIn ? 'Notification' : 'Login' }}
-              </NuxtLink>
-            </li>
-            <li class="flex items-end mb-2 ml-10">
-              <NuxtLink to="/profile" aria-label="User profile">
-                <div
-                  class="flex items-center justify-center w-11 h-11 bg-(--light-grey) text-(--dark-blue) font-[Inter-SemiBold]"
-                >
-                  {{ userInitial }}
-                </div>
-              </NuxtLink>
-            </li>
-          </ul>
-        </div>
-      </div>
-    </nav>
-
-    <div class="w-full flex flex-col gap-2 px-12">
-      <div class="w-full border-b-4 border-(--light-grey)" />
-      <div class="w-full border-b-2 border-(--light-grey)" />
+      <!-- Mobile menu toggle -->
+      <button
+        type="button"
+        class="md:hidden inline-flex items-center justify-center p-2 -mr-2 text-(--ink) cursor-pointer"
+        :aria-expanded="isOpen"
+        aria-label="Toggle navigation menu"
+        @click="isOpen = !isOpen"
+      >
+        <svg
+          v-if="isOpen"
+          xmlns="http://www.w3.org/2000/svg"
+          width="22"
+          height="22"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M18 6 6 18" />
+          <path d="m6 6 12 12" />
+        </svg>
+        <svg
+          v-else
+          xmlns="http://www.w3.org/2000/svg"
+          width="22"
+          height="22"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <line x1="4" x2="20" y1="8" y2="8" />
+          <line x1="4" x2="20" y1="16" y2="16" />
+        </svg>
+      </button>
     </div>
-  </div>
 
-  <!-- Mobile hamburger toggle -->
-  <button
-    type="button"
-    class="md:hidden fixed top-4 right-4 z-310 cursor-pointer p-2"
-    :class="isOpen ? 'text-(--white)' : 'text-(--black)'"
-    aria-label="Toggle menu"
-    @click="toggleMenu"
-  >
-    <svg
-      v-if="isOpen"
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-linecap="round"
-      stroke-linejoin="round"
+    <!-- Mobile slide-down drawer -->
+    <Transition
+      enter-active-class="transition duration-200 ease-out"
+      enter-from-class="opacity-0 -translate-y-2"
+      enter-to-class="opacity-100 translate-y-0"
+      leave-active-class="transition duration-150 ease-in"
+      leave-from-class="opacity-100 translate-y-0"
+      leave-to-class="opacity-0 -translate-y-2"
     >
-      <path d="M18 6 6 18" />
-      <path d="m6 6 12 12" />
-    </svg>
-    <svg
-      v-else
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    >
-      <line x1="4" x2="20" y1="6" y2="6" />
-      <line x1="4" x2="20" y1="12" y2="12" />
-      <line x1="4" x2="20" y1="18" y2="18" />
-    </svg>
-  </button>
-
-  <!-- Mobile slide-out drawer -->
-  <div
-    class="md:hidden fixed top-0 left-0 h-screen w-screen z-300 transform transition-transform duration-300 ease-in-out bg-(--black)"
-    :class="isOpen ? 'translate-x-0' : 'translate-x-full'"
-  >
-    <ul class="flex flex-col items-center justify-center h-full space-y-6 font-[Helvetica] text-xl text-(--white)">
-      <li><NuxtLink to="/" @click="closeMenu">Home</NuxtLink></li>
-      <li><NuxtLink to="/blogs" @click="closeMenu">Blogs</NuxtLink></li>
-      <li><NuxtLink to="/search" @click="closeMenu">Search</NuxtLink></li>
-      <li><NuxtLink to="/about" @click="closeMenu">About</NuxtLink></li>
-      <li><NuxtLink to="/create-post" @click="closeMenu">Create</NuxtLink></li>
-      <li><NuxtLink to="/users" @click="closeMenu">Users</NuxtLink></li>
-      <li><NuxtLink to="/profile" @click="closeMenu">Profile</NuxtLink></li>
-      <li v-if="!loggedIn"><NuxtLink to="/login" @click="closeMenu">Login</NuxtLink></li>
-      <li v-if="!loggedIn"><NuxtLink to="/register" @click="closeMenu">Register</NuxtLink></li>
-    </ul>
-  </div>
+      <nav
+        v-if="isOpen"
+        aria-label="Mobile navigation"
+        class="md:hidden border-t border-(--rule) bg-(--paper) px-5 py-6"
+      >
+        <ul class="flex flex-col divide-y divide-(--rule)">
+          <li v-for="item in navItems" :key="item.to">
+            <NuxtLink
+              :to="item.to"
+              class="flex items-center justify-between py-3.5 no-underline"
+              :class="
+                isActive(item.to)
+                  ? 'font-serif text-2xl text-(--navy)'
+                  : 'font-serif text-2xl text-(--ink-muted) hover:text-(--ink)'
+              "
+            >
+              <span>{{ item.label }}</span>
+              <span
+                v-if="isActive(item.to)"
+                class="w-1.5 h-1.5 rounded-full bg-(--brass)"
+              />
+            </NuxtLink>
+          </li>
+        </ul>
+      </nav>
+    </Transition>
+  </header>
 </template>
