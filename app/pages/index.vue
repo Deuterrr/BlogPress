@@ -1,74 +1,197 @@
 <script setup lang="ts">
 /**
- * Home editorial page preserving the gold left gutter, warm cream
- * Announcement/Figure sidebar, and horizontal Latest blogs rail.
+ * BlogPress editorial home page: sticky curtain-reveal hero showcase followed by
+ * an asymmetric 8/4 split for Latest Stories, accessible topic filters, and
+ * a sticky warm-cream Announcements & In Focus sidebar.
  */
-import * as fontStyles from '~/utils/fontStyles'
-import { mainContentLayout } from '~/utils/layout'
+import type { BlogDto } from '~~/shared/types/blog'
 
 const { blogs, fetchStatus } = useBlogs('home-blogs')
 
+const selectedTag = ref('All')
+
+const featuredBlogs = computed(() => blogs.value.slice(0, 5))
+
+// Derive compact unique topic filters across desktop and mobile without
+// burying filter controls inside desktop-only header navigation.
+const availableTags = computed(() => {
+  const seen = new Set<string>()
+  const collected: string[] = []
+
+  for (const blog of blogs.value) {
+    for (const rawTag of blog.tags) {
+      const normalized = rawTag.trim()
+      if (!normalized) continue
+      const key = normalized.toLowerCase()
+      if (!seen.has(key)) {
+        seen.add(key)
+        collected.push(normalized)
+      }
+      if (collected.length >= 8) break
+    }
+    if (collected.length >= 8) break
+  }
+
+  return ['All', ...collected]
+})
+
+watch(availableTags, (tags) => {
+  if (!tags.includes(selectedTag.value)) {
+    selectedTag.value = 'All'
+  }
+})
+
+const filteredBlogs = computed<BlogDto[]>(() => {
+  if (selectedTag.value === 'All') {
+    return blogs.value
+  }
+  const target = selectedTag.value.toLowerCase()
+  return blogs.value.filter((blog) =>
+    blog.tags.some((tag) => tag.toLowerCase() === target),
+  )
+})
+
+const leadBlog = computed(() => filteredBlogs.value[0] ?? null)
+const gridBlogs = computed(() => filteredBlogs.value.slice(1))
+
 const announcements = computed(() =>
-  blogs.value.filter((b) =>
-    b.tags.some((t) => t.toLowerCase() === 'announcement'),
-  ),
+  blogs.value
+    .filter((b) => b.tags.some((t) => t.toLowerCase() === 'announcement'))
+    .slice(0, 4),
 )
+
+// Prioritize posts with cover images for the square In Focus visual column.
+const visualDispatches = computed(() => {
+  const withImage = blogs.value.filter((b) => Boolean(b.image))
+  const withoutImage = blogs.value.filter((b) => !b.image)
+  return [...withImage, ...withoutImage].slice(0, 4)
+})
 </script>
 
 <template>
-  <div :class="[mainContentLayout, 'max-w-screen flex flex-col lg:flex-row min-h-50 flex-1']">
-    <aside class="w-full lg:w-[380px] shrink-0">
-      <div class="h-full flex flex-col box-border gap-4 bg-(--light-cream) px-6 pb-8">
-        <section class="flex flex-col gap-3">
-          <div class="flex flex-col gap-[4px] pb-2 pt-3">
-            <h1 :class="fontStyles.sectionTitle">
-              ANNOUNCEMENT
-            </h1>
+  <div class="flex-1 flex flex-col">
+    <BlogsDataStateRenderer :fetch-status="fetchStatus">
+      <template #loading>
+        <div class="w-full px-6 md:px-10 py-12 border-l-4 lg:border-l-8 border-l-(--gold) flex flex-col gap-12">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center animate-pulse">
+            <div class="lg:col-span-5 flex flex-col gap-4">
+              <div class="h-4 w-32 bg-(--light-grey)" />
+              <div class="h-12 w-full bg-(--light-grey)" />
+              <div class="h-12 w-3/4 bg-(--light-grey)" />
+              <div class="h-16 w-full bg-(--light-cream)" />
+            </div>
+            <div class="lg:col-span-7 aspect-[16/10] bg-(--light-cream)" />
           </div>
-          <div class="flex flex-col box-border gap-4 min-h-140">
-            <NuxtLink
-              v-for="item in announcements.slice(0, 3)"
-              :key="item.id"
-              :to="`/blogs/${item.id}`"
-              class="flex flex-col gap-1 border-b border-(--gold) pb-3 no-underline group"
-            >
-              <h2 :class="[fontStyles.bodyTextBold, 'text-(--dark-blue) group-hover:underline']">
-                {{ item.title }}
-              </h2>
-              <p :class="[fontStyles.caption, 'text-(--dark-grey)']">
-                {{ item.description }}
-              </p>
-            </NuxtLink>
-          </div>
-        </section>
-
-        <section class="flex flex-col gap-3">
-          <div class="flex flex-col gap-[4px] pt-3 pb-2">
-            <h1 :class="fontStyles.sectionTitle">
-              FIGURE
-            </h1>
-          </div>
-          <div class="flex flex-col box-border gap-2 min-h-80" />
-        </section>
-      </div>
-    </aside>
-
-    <section class="flex-1 min-w-0">
-      <div class="flex-1 basis-0 flex flex-col pt-3 box-border gap-6 pb-12">
-        <div class="flex flex-col gap-1 items-center">
-          <h1 :class="fontStyles.sectionTitle">
-            LATEST
-          </h1>
-          <div class="flex flex-col w-40 gap-1">
-            <div class="w-full border-b-2 border-(--gold)" />
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 animate-pulse">
+            <div class="lg:col-span-8 h-80 bg-(--light-cream)" />
+            <div class="lg:col-span-4 h-80 bg-(--light-cream)" />
           </div>
         </div>
+      </template>
 
-        <BlogsHorizontalBlogsBuilder
-          :fetch-status="fetchStatus"
-          :blogs="blogs"
-        />
-      </div>
-    </section>
+      <template #empty>
+        <section class="w-full px-6 md:px-10 py-20 border-l-4 lg:border-l-8 border-l-(--gold) flex flex-col items-start gap-6">
+          <span class="text-[11px] font-[Inter-SemiBold] uppercase tracking-[0.2em] text-(--dark-blue-soft)">
+            Blogpress Archive
+          </span>
+          <h1 class="font-[Helvetica] text-4xl lg:text-5xl leading-[1.05] tracking-[-0.03em] text-(--dark-blue) max-w-2xl">
+            No dispatches have been published yet.
+          </h1>
+          <p class="font-[Inter-Regular] text-base leading-relaxed text-(--dark-grey) max-w-xl">
+            Start the first campus issue by publishing a story, announcement, or technical write-up.
+          </p>
+          <NuxtLink to="/create-post" class="editorial-btn">
+            <span>Write the First Post</span>
+            <span class="editorial-btn-arrow" aria-hidden="true">→</span>
+          </NuxtLink>
+        </section>
+      </template>
+
+      <HomeHeroShowcase :blogs="featuredBlogs" />
+
+      <!-- Curtain-reveal editorial sheet sliding cleanly above the sticky hero -->
+      <section
+        id="latest-stories"
+        class="relative z-10 bg-(--white) border-t border-(--light-grey) border-l-4 lg:border-l-8 border-l-(--gold)"
+      >
+        <div class="w-full px-6 md:px-10 py-12 lg:py-16">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-start">
+            <div class="lg:col-span-8 flex flex-col gap-10">
+              <!-- Section heading & accessible topic filter bar (visible on desktop & mobile) -->
+              <div class="flex flex-col gap-5 border-b border-(--light-grey) pb-6">
+                <div class="flex flex-wrap items-baseline justify-between gap-4">
+                  <h2 class="font-[Helvetica] text-3xl lg:text-4xl tracking-[-0.02em] text-(--dark-blue)">
+                    Latest Stories
+                  </h2>
+                  <span class="text-[11px] font-[Inter-SemiBold] uppercase tracking-[0.16em] text-(--dark-grey)">
+                    {{ filteredBlogs.length }} {{ filteredBlogs.length === 1 ? 'Story' : 'Stories' }}
+                  </span>
+                </div>
+
+                <div
+                  v-if="availableTags.length > 1"
+                  class="flex flex-wrap items-center gap-2"
+                  role="group"
+                  aria-label="Filter latest stories by topic"
+                >
+                  <button
+                    v-for="tag in availableTags"
+                    :key="tag"
+                    type="button"
+                    :aria-pressed="selectedTag === tag"
+                    class="px-3 py-1.5 text-[11px] font-[Inter-SemiBold] uppercase tracking-[0.14em] border transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-(--dark-blue-soft) focus-visible:outline-offset-2"
+                    :class="
+                      selectedTag === tag
+                        ? 'bg-(--dark-blue) text-(--white) border-(--dark-blue)'
+                        : 'bg-(--white) text-(--dark-grey) border-(--light-grey) hover:border-(--dark-blue) hover:text-(--dark-blue)'
+                    "
+                    @click="selectedTag = tag"
+                  >
+                    {{ tag }}
+                  </button>
+                </div>
+              </div>
+
+              <HomeEditorialCard
+                v-if="leadBlog"
+                :blog="leadBlog"
+                variant="lead"
+              />
+
+              <div v-if="gridBlogs.length" class="border-t border-(--light-grey) pt-10">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-12">
+                  <HomeEditorialCard
+                    v-for="blog in gridBlogs"
+                    :key="blog.id"
+                    :blog="blog"
+                    variant="grid"
+                  />
+                </div>
+              </div>
+
+              <div class="border-t border-(--light-grey) pt-8 flex flex-wrap items-center justify-between gap-4">
+                <NuxtLink to="/blogs" class="editorial-btn">
+                  <span>Explore All Articles</span>
+                  <span class="editorial-btn-arrow" aria-hidden="true">→</span>
+                </NuxtLink>
+                <NuxtLink
+                  to="/about"
+                  class="editorial-link text-xs font-[Inter-SemiBold] uppercase tracking-[0.14em] text-(--dark-grey) hover:text-(--dark-blue)"
+                >
+                  About Blogpress
+                </NuxtLink>
+              </div>
+            </div>
+
+            <div class="lg:col-span-4">
+              <HomeEditorialSidebar
+                :announcements="announcements"
+                :dispatches="visualDispatches"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+    </BlogsDataStateRenderer>
   </div>
 </template>
