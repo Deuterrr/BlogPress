@@ -88,8 +88,75 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .editorial-link::after {
+  .editorial-link::after,
+  .nav-backdrop-enter-active,
+  .nav-backdrop-leave-active,
+  .nav-panel-enter-active,
+  .nav-panel-leave-active {
     transition: none;
+  }
+
+  .nav-panel-enter-from,
+  .nav-panel-leave-to {
+    transform: none;
+  }
+
+  .nav-panel-item {
+    animation: none;
+  }
+}
+
+/* Floating navigation overlay fade and directional sheet glide.
+ * Mobile enters from the left; desktop (md+) enters from the right. */
+.nav-backdrop-enter-active,
+.nav-backdrop-leave-active {
+  transition: opacity 0.24s ease;
+}
+
+.nav-backdrop-enter-from,
+.nav-backdrop-leave-to {
+  opacity: 0;
+}
+
+.nav-panel-enter-active {
+  transition:
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.24s ease;
+}
+
+.nav-panel-leave-active {
+  transition:
+    transform 0.22s cubic-bezier(0.4, 0, 1, 1),
+    opacity 0.18s ease;
+}
+
+.nav-panel-enter-from,
+.nav-panel-leave-to {
+  opacity: 0;
+  transform: translate3d(-1.5rem, 0, 0);
+}
+
+@media (min-width: 768px) {
+  .nav-panel-enter-from,
+  .nav-panel-leave-to {
+    transform: translate3d(1.5rem, 0, 0);
+  }
+}
+
+.nav-panel-item {
+  animation: nav-item-reveal 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--nav-item-index, 0) * 40ms + 50ms);
+}
+
+@keyframes nav-item-reveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 0.5rem, 0);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
   }
 }
 

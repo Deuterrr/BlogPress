@@ -61,6 +61,9 @@ export const footerHeader =
 export const navText =
   'font-sans text-sm font-medium tracking-[0.01em]'
 
+export const panelNavDisplay =
+  'font-serif text-[3rem] sm:text-[3.4rem] md:text-[3.65rem] lg:text-[4rem] font-normal tracking-[-0.03em] leading-[1.04]'
+
 export const bodyCard =
   'font-sans text-[0.94rem] leading-[1.6] text-(--ink-muted) line-clamp-3'
 
