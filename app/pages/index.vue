@@ -1,270 +1,217 @@
 <script setup lang="ts">
 /**
- * Home Bulletin Board ("The Warm Broadsheet").
- * Unifies the digital campus wall magazine into two focused bands:
- * 1. Asymmetric Lead Dispatch + Official Notices panel
- * 2. Filterable Campus Dispatches editorial grid
+ * Primary Digital Campus Wall Magazine board.
+ * Organized into two Swiss-layout editorial bands styled in Warm Broadsheet's
+ * palette: a masthead with pinned official notices and featured lead, followed
+ * by a filterable numbered dispatch index.
  */
 import {
-  estimateReadMinutes,
+  estimateReadingTime,
+  formatAuthorLabel,
   formatEditorialDate,
-  getAuthorLabel,
   getExcerpt,
-  isAnnouncement,
+  isAnnouncementBlog,
 } from '~/utils/editorial'
-import * as fontStyles from '~/utils/fontStyles'
 import { pageContainer } from '~/utils/layout'
 
 const { blogs, fetchStatus, refresh } = useBlogs('home-blogs')
 
-const selectedTag = ref<string>('All')
+const activeTag = ref<string>('All')
 
-const todayEdition = computed(() =>
-  new Date().toLocaleDateString('en-US', {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  }),
+const announcements = computed(() =>
+  blogs.value.filter((blog) => isAnnouncementBlog(blog)).slice(0, 3),
 )
 
-const announcements = computed(() => blogs.value.filter(isAnnouncement))
-
-const leadBlog = computed(() => blogs.value[0] ?? null)
-
-const pinnedNotices = computed(() => {
-  const source = announcements.value.length > 0 ? announcements.value : blogs.value.slice(1)
-  return source.slice(0, 4)
-})
+const leadDispatch = computed(() => blogs.value[0] ?? null)
 
 const availableTags = computed(() => {
-  const set = new Set<string>()
+  const unique = new Set<string>()
   for (const blog of blogs.value) {
     for (const tag of blog.tags) {
-      set.add(tag)
+      unique.add(tag)
     }
   }
-  const sorted = Array.from(set).sort((a, b) => {
-    if (a.toLowerCase() === 'announcement') return -1
-    if (b.toLowerCase() === 'announcement') return 1
-    return a.localeCompare(b)
-  })
-  return ['All', ...sorted]
+  return ['All', ...Array.from(unique)]
 })
 
-const feedBlogs = computed(() => {
-  if (selectedTag.value !== 'All') {
-    return blogs.value.filter((blog) =>
-      blog.tags.some((t) => t.toLowerCase() === selectedTag.value.toLowerCase()),
-    )
-  }
-  // Avoid repeating the lead dispatch immediately beneath itself when viewing All.
-  return blogs.value.length > 1 ? blogs.value.slice(1) : blogs.value
+const filteredDispatches = computed(() => {
+  if (activeTag.value === 'All') return blogs.value
+  const target = activeTag.value.toLowerCase()
+  return blogs.value.filter((blog) =>
+    blog.tags.some((tag) => tag.toLowerCase() === target),
+  )
 })
 </script>
 
 <template>
-  <div :class="[pageContainer, 'pt-6 pb-8 flex flex-col gap-12 sm:gap-16']">
-    <!-- Compact broadsheet edition strip -->
-    <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-(--rule)">
-      <p :class="fontStyles.kicker">
-        Campus Wall Magazine · Informatics Edition
-      </p>
-      <p :class="fontStyles.monoMeta">
-        {{ todayEdition }}
-      </p>
-    </div>
+  <div :class="[pageContainer, 'pt-0 pb-10 sm:pb-14 lg:pb-16 flex flex-col gap-16 sm:gap-20']">
+    <!-- Band 1: Editorial masthead, pinned official notices, and lead dispatch -->
+    <section class="flex flex-col gap-10">
+      <header class="broadsheet-rule-bottom flex flex-col gap-5 pt-8 sm:pt-10 lg:pt-12 pb-10">
+        <h1 class="font-sans font-light text-[2.4rem] sm:text-[3.5rem] lg:text-[4.15rem] leading-[1.04] tracking-[-0.03em] text-(--ink) max-w-4xl">
+          Official <span class="font-serif italic font-normal text-(--navy)">notices</span> &amp; campus <span class="font-serif italic font-normal text-(--navy)">dispatches</span>.
+        </h1>
+        <p class="font-sans text-[1.02rem] leading-[1.7] text-(--ink-muted) max-w-2xl">
+          Authoritative updates from faculty, student leadership, and campus editors—structured for clarity and built to last.
+        </p>
+      </header>
 
-    <BlogsDataStateRenderer :fetch-status="fetchStatus" @retry="refresh">
-      <!-- Band 1: Asymmetric Lead Dispatch + Official Notices -->
-      <section
-        v-if="leadBlog"
-        aria-label="Featured dispatch and official notices"
-        class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start"
-      >
-        <!-- Lead Dispatch (Left 8 columns) -->
-        <article class="lg:col-span-8 flex flex-col gap-6">
-          <div class="flex flex-wrap items-center gap-3">
-            <span class="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-(--navy) font-medium">
-              <span class="w-1.5 h-1.5 rounded-full bg-(--brass)" />
-              Lead Dispatch
-            </span>
-            <span
-              v-if="leadBlog.tags.length"
-              class="font-mono text-[11px] uppercase tracking-[0.14em] text-(--ink-faint)"
-            >
-              · {{ leadBlog.tags.join(' / ') }}
-            </span>
-          </div>
-
-          <NuxtLink
-            :to="`/blogs/${leadBlog.id}`"
-            class="group flex flex-col gap-5 no-underline"
+      <BlogsDataStateRenderer :fetch-status="fetchStatus" @retry="refresh">
+        <div class="flex flex-col gap-12">
+          <!-- Compact Pinned Official Notices ribbon -->
+          <div
+            v-if="announcements.length > 0"
+            class="flex flex-col gap-4"
+            aria-label="Pinned official announcements"
           >
-            <h1 :class="[fontStyles.displayHero, 'group-hover:text-(--navy) transition-colors']">
-              {{ leadBlog.title }}
-            </h1>
-
-            <p :class="[fontStyles.editorialDeck, 'max-w-2xl']">
-              {{ getExcerpt(leadBlog) }}
-            </p>
-
-            <div
-              v-if="leadBlog.image"
-              class="w-full aspect-[16/9] overflow-hidden bg-(--paper-soft) border border-(--rule) mt-1"
-            >
-              <img
-                :src="leadBlog.image"
-                :alt="leadBlog.title"
-                class="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.02]"
+            <div class="flex items-center justify-between gap-4">
+              <span class="inline-flex items-center gap-2 font-mono text-[0.7rem] uppercase tracking-[0.14em] font-medium text-(--navy)">
+                <span class="w-1.5 h-1.5 rounded-full bg-(--brass)" aria-hidden="true" />
+                Official Notices
+              </span>
+              <NuxtLink
+                to="/search?tag=Announcement"
+                class="font-mono text-[0.7rem] uppercase tracking-[0.12em] text-(--ink-faint) hover:text-(--navy) transition-colors no-underline"
               >
+                All Notices ↗
+              </NuxtLink>
             </div>
 
-            <div class="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-(--rule)">
-              <div class="flex flex-wrap items-center gap-2.5 text-sm text-(--ink-muted)">
-                <span class="font-medium text-(--ink)">
-                  {{ getAuthorLabel(leadBlog) }}
-                </span>
-                <span aria-hidden="true" class="text-(--ink-faint)">·</span>
-                <time
-                  :datetime="leadBlog.timestamps.postedAt"
-                  class="font-mono text-xs text-(--ink-faint)"
+            <div class="grid grid-cols-1 md:grid-cols-3 border border-(--rule) bg-(--paper-soft)/60 divide-y md:divide-y-0 md:divide-x divide-(--rule)">
+              <NuxtLink
+                v-for="notice in announcements"
+                :key="notice.id"
+                :to="`/blogs/${notice.id}`"
+                class="group p-5 sm:p-6 flex flex-col justify-between gap-4 hover:bg-(--paper-elevated) transition-colors no-underline"
+              >
+                <div class="flex flex-col gap-2.5">
+                  <div class="flex items-center justify-between gap-2 font-mono tabular-nums text-[0.68rem] uppercase tracking-[0.1em] text-(--ink-faint)">
+                    <span>{{ formatEditorialDate(notice.timestamps.postedAt) }}</span>
+                    <span class="group-hover:text-(--navy) transition-colors" aria-hidden="true">↗</span>
+                  </div>
+                  <h2 class="font-serif text-[1.4rem] leading-[1.18] text-(--ink) group-hover:text-(--navy) group-hover:italic transition-all">
+                    {{ notice.title }}
+                  </h2>
+                </div>
+                <p class="font-sans text-[0.86rem] leading-[1.55] text-(--ink-muted) line-clamp-2">
+                  {{ getExcerpt(notice) }}
+                </p>
+              </NuxtLink>
+            </div>
+          </div>
+
+          <!-- Featured Lead Dispatch (adapts seamlessly to text-only or photographic posts) -->
+          <NuxtLink
+            v-if="leadDispatch"
+            :to="`/blogs/${leadDispatch.id}`"
+            class="group grid grid-cols-1 lg:grid-cols-12 gap-8 items-start pt-2 no-underline"
+          >
+            <div
+              :class="leadDispatch.image ? 'lg:col-span-7' : 'lg:col-span-10'"
+              class="flex flex-col gap-5"
+            >
+              <div class="flex flex-wrap items-center gap-3 font-mono text-[0.7rem] uppercase tracking-[0.12em] text-(--ink-faint)">
+                <span class="font-medium text-(--navy)">Lead Dispatch</span>
+                <span aria-hidden="true">/</span>
+                <span
+                  v-if="isAnnouncementBlog(leadDispatch)"
+                  class="inline-flex items-center gap-1.5 font-medium text-(--navy)"
                 >
-                  {{ formatEditorialDate(leadBlog.timestamps.postedAt, 'long') }}
-                </time>
-                <span aria-hidden="true" class="text-(--ink-faint)">·</span>
-                <span class="font-mono text-xs text-(--ink-faint)">
-                  {{ estimateReadMinutes(leadBlog.content) }} min read
+                  <span class="w-1.5 h-1.5 rounded-full bg-(--brass)" aria-hidden="true" />
+                  Announcement
+                </span>
+                <span
+                  v-for="tag in leadDispatch.tags.filter((t) => t.toLowerCase() !== 'announcement')"
+                  :key="tag"
+                  class="text-(--brass) font-medium"
+                >
+                  {{ tag }}
                 </span>
               </div>
 
-              <span class="font-mono text-xs uppercase tracking-[0.14em] text-(--navy) group-hover:translate-x-1 transition-transform">
-                Read Full Dispatch →
-              </span>
-            </div>
-          </NuxtLink>
-        </article>
-
-        <!-- Official Notices Rail (Right 4 columns) -->
-        <aside
-          aria-label="Official notices"
-          class="lg:col-span-4 bg-(--paper-soft) border border-(--rule) p-6 sm:p-7 flex flex-col gap-5"
-        >
-          <div class="flex items-center justify-between gap-2 pb-3.5 border-b border-(--rule-strong)">
-            <div class="flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full bg-(--brass)" />
-              <h2 class="font-mono text-[11px] uppercase tracking-[0.18em] font-medium text-(--navy)">
-                Official Notices
+              <h2 class="font-serif text-[2.2rem] sm:text-[2.85rem] lg:text-[3.3rem] leading-[1.08] tracking-[-0.02em] text-(--ink) group-hover:text-(--navy) group-hover:italic transition-all">
+                {{ leadDispatch.title }}
               </h2>
-            </div>
-            <span class="font-mono text-[11px] text-(--ink-faint)">
-              {{ String(pinnedNotices.length).padStart(2, '0') }}
-            </span>
-          </div>
 
-          <div
-            v-if="pinnedNotices.length"
-            class="flex flex-col divide-y divide-(--rule)"
-          >
-            <NuxtLink
-              v-for="notice in pinnedNotices"
-              :key="notice.id"
-              :to="`/blogs/${notice.id}`"
-              class="group py-4 first:pt-0 last:pb-0 flex flex-col gap-1.5 no-underline"
-            >
-              <time
-                :datetime="notice.timestamps.postedAt"
-                class="font-mono text-[11px] text-(--ink-faint)"
-              >
-                {{ formatEditorialDate(notice.timestamps.postedAt) }}
-              </time>
-              <h3 class="font-serif text-[1.15rem] leading-[1.3] text-(--ink) group-hover:text-(--navy) transition-colors">
-                {{ notice.title }}
-              </h3>
-              <p class="font-sans text-xs leading-[1.55] text-(--ink-muted) line-clamp-2">
-                {{ getExcerpt(notice) }}
+              <p class="font-sans text-[1rem] sm:text-[1.06rem] leading-[1.7] text-(--ink-muted) max-w-2xl">
+                {{ getExcerpt(leadDispatch) }}
               </p>
-            </NuxtLink>
-          </div>
 
-          <p v-else class="font-sans text-sm text-(--ink-muted)">
-            No active official notices at the moment.
-          </p>
+              <div class="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1 font-mono tabular-nums text-[0.72rem] uppercase tracking-[0.08em] text-(--ink-faint)">
+                <span class="text-(--ink)">{{ formatAuthorLabel(leadDispatch) }}</span>
+                <span aria-hidden="true">·</span>
+                <span>{{ formatEditorialDate(leadDispatch.timestamps.postedAt) }}</span>
+                <span aria-hidden="true">·</span>
+                <span>{{ estimateReadingTime(leadDispatch.content) }}</span>
+                <span class="ml-auto sm:ml-4 text-(--navy) group-hover:translate-x-1 transition-transform">
+                  Read Dispatch →
+                </span>
+              </div>
+            </div>
 
-          <NuxtLink
-            to="/blogs"
-            class="pt-3 border-t border-(--rule) font-mono text-[11px] uppercase tracking-[0.16em] text-(--navy) hover:text-(--ink) transition-colors no-underline w-fit"
-          >
-            Browse Full Archive →
-          </NuxtLink>
-        </aside>
-      </section>
-
-      <!-- Band 2: Unified Campus Dispatches with Inline Tag Filter -->
-      <section aria-label="Campus dispatches" class="flex flex-col gap-8 pt-6 border-t border-(--ink)">
-        <div class="flex flex-col md:flex-row md:items-end justify-between gap-6">
-          <div class="flex flex-col gap-1.5">
-            <p :class="fontStyles.kicker">
-              Latest from the Board
-            </p>
-            <h2 :class="fontStyles.displayTitle">
-              Campus <span class="italic text-(--navy)">Dispatches</span>
-            </h2>
-          </div>
-
-          <!-- Inline tag filters -->
-          <div
-            role="tablist"
-            aria-label="Filter dispatches by category"
-            class="flex flex-wrap gap-2"
-          >
-            <button
-              v-for="tag in availableTags"
-              :key="tag"
-              type="button"
-              role="tab"
-              :aria-selected="selectedTag === tag"
-              class="px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.12em] border cursor-pointer transition-colors"
-              :class="
-                selectedTag === tag
-                  ? 'bg-(--navy) text-(--paper) border-(--navy)'
-                  : 'bg-transparent text-(--ink-muted) border-(--rule-strong) hover:border-(--navy) hover:text-(--ink)'
-              "
-              @click="selectedTag = tag"
+            <div
+              v-if="leadDispatch.image"
+              class="lg:col-span-5 aspect-[4/3] w-full overflow-hidden border border-(--rule) bg-(--paper-soft)"
             >
-              {{ tag }}
-            </button>
-          </div>
+              <img
+                :src="leadDispatch.image"
+                :alt="leadDispatch.title"
+                class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+              >
+            </div>
+          </NuxtLink>
+        </div>
+      </BlogsDataStateRenderer>
+    </section>
+
+    <!-- Band 2: Filterable Numbered Editorial Index -->
+    <section v-if="blogs.length > 0" class="flex flex-col gap-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-(--ink)">
+        <div class="flex flex-col gap-2">
+          <span class="font-mono text-[0.7rem] uppercase tracking-[0.14em] text-(--ink-faint)">
+            Board Index
+          </span>
+          <h2 class="font-sans font-light text-[1.75rem] sm:text-[2.1rem] leading-none tracking-[-0.02em] text-(--ink)">
+            Latest <span class="font-serif italic font-normal text-(--navy)">Dispatches</span>
+          </h2>
         </div>
 
-        <div
-          v-if="feedBlogs.length"
-          class="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-2"
+        <NuxtLink
+          to="/blogs"
+          class="editorial-link w-fit font-mono text-[0.72rem] uppercase tracking-[0.12em] text-(--navy) no-underline"
         >
-          <BlogsEditorialCard
-            v-for="(blog, idx) in feedBlogs"
-            :key="blog.id"
-            :blog="blog"
-            :index="idx"
-          />
-        </div>
+          Full Archive →
+        </NuxtLink>
+      </div>
 
-        <div
-          v-else
-          class="py-12 border-t border-(--rule) text-center flex flex-col items-center gap-3"
+      <!-- Inline tag filter strip -->
+      <div class="flex flex-wrap items-center gap-2" role="tablist" aria-label="Filter dispatches by category">
+        <button
+          v-for="tag in availableTags"
+          :key="tag"
+          type="button"
+          role="tab"
+          :aria-selected="activeTag === tag"
+          class="px-3.5 py-1.5 border font-mono text-[0.7rem] uppercase tracking-[0.1em] cursor-pointer transition-colors"
+          :class="
+            activeTag === tag
+              ? 'bg-(--navy) text-(--paper) border-(--navy)'
+              : 'bg-transparent text-(--ink-muted) border-(--rule-strong) hover:border-(--navy) hover:text-(--ink)'
+          "
+          @click="activeTag = tag"
         >
-          <p class="font-serif text-xl text-(--ink)">
-            No dispatches under "{{ selectedTag }}".
-          </p>
-          <button
-            type="button"
-            class="font-mono text-xs uppercase tracking-[0.14em] text-(--navy) underline cursor-pointer"
-            @click="selectedTag = 'All'"
-          >
-            Show all dispatches
-          </button>
-        </div>
-      </section>
-    </BlogsDataStateRenderer>
+          {{ tag }}
+        </button>
+      </div>
+
+      <div class="flex flex-col border-t border-(--rule)">
+        <BlogsEditorialIndexRow
+          v-for="(blog, index) in filteredDispatches"
+          :key="blog.id"
+          :blog="blog"
+          :index="index"
+        />
+      </div>
+    </section>
   </div>
 </template>

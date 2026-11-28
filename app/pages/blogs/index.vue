@@ -1,74 +1,69 @@
 <script setup lang="ts">
-/**
- * Full editorial archive page replacing legacy duplicate horizontal carousels
- * with a unified, tag-filterable Warm Broadsheet grid.
- */
-import * as fontStyles from '~/utils/fontStyles'
+/** Unified filterable and sortable editorial archive styled in Warm Broadsheet's palette. */
+import type { TagDto } from '~~/shared/types/blog'
 import { pageContainer } from '~/utils/layout'
 
 const { blogs, fetchStatus, refresh } = useBlogs('all-blogs')
 
-const selectedTag = ref<string>('All')
+const { data: apiTags } = await useAsyncData<TagDto[]>(
+  'archive-tags',
+  () => $fetch<TagDto[]>('/api/tags'),
+  { default: () => [] },
+)
 
-const availableTags = computed(() => {
-  const set = new Set<string>()
+const selectedTag = ref<string>('All')
+const sortOrder = ref<'newest' | 'oldest'>('newest')
+
+const filterTags = computed(() => {
+  const names = new Set<string>()
+  for (const tag of apiTags.value ?? []) {
+    names.add(tag.name)
+  }
   for (const blog of blogs.value) {
     for (const tag of blog.tags) {
-      set.add(tag)
+      names.add(tag)
     }
   }
-  const sorted = Array.from(set).sort((a, b) => {
-    if (a.toLowerCase() === 'announcement') return -1
-    if (b.toLowerCase() === 'announcement') return 1
-    return a.localeCompare(b)
-  })
-  return ['All', ...sorted]
+  return ['All', ...Array.from(names)]
 })
 
-const filteredBlogs = computed(() => {
-  if (selectedTag.value === 'All') return blogs.value
-  return blogs.value.filter((blog) =>
-    blog.tags.some((t) => t.toLowerCase() === selectedTag.value.toLowerCase()),
-  )
+const filteredAndSortedBlogs = computed(() => {
+  const filtered =
+    selectedTag.value === 'All'
+      ? blogs.value
+      : blogs.value.filter((blog) =>
+          blog.tags.some((t) => t.toLowerCase() === selectedTag.value.toLowerCase()),
+        )
+
+  return [...filtered].sort((a, b) => {
+    const timeA = new Date(a.timestamps.postedAt).getTime()
+    const timeB = new Date(b.timestamps.postedAt).getTime()
+    return sortOrder.value === 'newest' ? timeB - timeA : timeA - timeB
+  })
 })
 </script>
 
 <template>
-  <div :class="[pageContainer, 'pt-10 pb-8 flex flex-col gap-10']">
-    <!-- Archive header -->
-    <header class="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-(--ink)">
-      <div class="flex flex-col gap-3 max-w-2xl">
-        <p :class="fontStyles.kicker">
-          Publication Index
-        </p>
-        <h1 :class="fontStyles.displayHero">
-          The <span class="italic text-(--navy)">Archive</span>
-        </h1>
-        <p :class="fontStyles.editorialDeck">
-          Every official notice, event recap, technical workshop, and campus dispatch—preserved
-          in one readable wall magazine.
-        </p>
-      </div>
-
-      <p class="font-mono text-xs uppercase tracking-[0.14em] text-(--ink-faint) shrink-0">
-        {{ filteredBlogs.length }} {{ filteredBlogs.length === 1 ? 'Dispatch' : 'Dispatches' }}
+  <div :class="[pageContainer, 'pt-0 pb-10 sm:pb-14 lg:pb-16 flex flex-col gap-10']">
+    <header class="broadsheet-rule-bottom flex flex-col gap-5 pt-8 sm:pt-10 lg:pt-12 pb-10">
+      <h1 class="font-sans font-light text-[2.4rem] sm:text-[3.5rem] lg:text-[4.15rem] leading-[1.04] tracking-[-0.03em] text-(--ink) max-w-4xl">
+        The <span class="font-serif italic font-normal text-(--navy)">Archive</span>
+      </h1>
+      <p class="font-sans text-[1.02rem] leading-[1.7] text-(--ink-muted) max-w-2xl">
+        Every published announcement, workshop brief, campus highlight, and alumni spotlight—indexed chronologically.
       </p>
     </header>
 
-    <BlogsDataStateRenderer :fetch-status="fetchStatus" @retry="refresh">
-      <!-- Filter bar -->
-      <div
-        role="tablist"
-        aria-label="Filter archive by category"
-        class="flex flex-wrap items-center gap-2"
-      >
+    <!-- Controls: Tag filter strip + chronological toggle -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div class="flex flex-wrap items-center gap-2" role="tablist" aria-label="Filter archive by category">
         <button
-          v-for="tag in availableTags"
+          v-for="tag in filterTags"
           :key="tag"
           type="button"
           role="tab"
           :aria-selected="selectedTag === tag"
-          class="px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.12em] border cursor-pointer transition-colors"
+          class="px-3.5 py-1.5 border font-mono text-[0.7rem] uppercase tracking-[0.1em] cursor-pointer transition-colors"
           :class="
             selectedTag === tag
               ? 'bg-(--navy) text-(--paper) border-(--navy)'
@@ -80,33 +75,61 @@ const filteredBlogs = computed(() => {
         </button>
       </div>
 
-      <!-- Unified 2-column broadsheet grid -->
-      <div
-        v-if="filteredBlogs.length"
-        class="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-2"
-      >
-        <BlogsEditorialCard
-          v-for="(blog, idx) in filteredBlogs"
-          :key="blog.id"
-          :blog="blog"
-          :index="idx"
-        />
+      <div class="inline-flex items-center gap-2 shrink-0 self-start md:self-auto">
+        <span class="font-mono text-[0.68rem] uppercase tracking-[0.12em] text-(--ink-faint)">
+          Order
+        </span>
+        <button
+          type="button"
+          class="px-3 py-1.5 border font-mono text-[0.7rem] uppercase tracking-[0.1em] cursor-pointer transition-colors"
+          :class="
+            sortOrder === 'newest'
+              ? 'border-(--navy) text-(--navy)'
+              : 'border-(--rule-strong) text-(--ink-faint) hover:border-(--navy) hover:text-(--ink)'
+          "
+          @click="sortOrder = 'newest'"
+        >
+          Newest
+        </button>
+        <button
+          type="button"
+          class="px-3 py-1.5 border font-mono text-[0.7rem] uppercase tracking-[0.1em] cursor-pointer transition-colors"
+          :class="
+            sortOrder === 'oldest'
+              ? 'border-(--navy) text-(--navy)'
+              : 'border-(--rule-strong) text-(--ink-faint) hover:border-(--navy) hover:text-(--ink)'
+          "
+          @click="sortOrder = 'oldest'"
+        >
+          Oldest
+        </button>
       </div>
+    </div>
 
-      <div
-        v-else
-        class="py-12 border-t border-(--rule) text-center flex flex-col items-center gap-3"
-      >
-        <p class="font-serif text-xl text-(--ink)">
-          No dispatches found for "{{ selectedTag }}".
+    <BlogsDataStateRenderer :fetch-status="fetchStatus" @retry="refresh">
+      <div v-if="filteredAndSortedBlogs.length === 0" class="py-16 border-y border-(--rule) flex flex-col gap-2">
+        <span class="font-mono tabular-nums text-[0.7rem] uppercase tracking-[0.14em] text-(--ink-faint)">
+          Filter Result · 00
+        </span>
+        <p class="font-serif text-[1.75rem] text-(--ink)">
+          No dispatches match "{{ selectedTag }}".
         </p>
         <button
           type="button"
-          class="font-mono text-xs uppercase tracking-[0.14em] text-(--navy) underline cursor-pointer"
+          class="mt-2 w-fit font-mono text-[0.72rem] uppercase tracking-[0.12em] text-(--navy) underline underline-offset-4 cursor-pointer"
           @click="selectedTag = 'All'"
         >
           Reset filter
         </button>
+      </div>
+
+      <div v-else class="flex flex-col border-t border-(--rule)">
+        <BlogsEditorialIndexRow
+          v-for="(blog, index) in filteredAndSortedBlogs"
+          :key="blog.id"
+          :blog="blog"
+          :index="index"
+        />
       </div>
     </BlogsDataStateRenderer>
   </div>

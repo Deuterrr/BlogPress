@@ -86,3 +86,26 @@ body {
   transform: scaleX(1);
   transform-origin: left;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .editorial-link::after {
+    transition: none;
+  }
+}
+
+/* Classic newspaper double rule (Scotch rule) below the hero: stronger top bar over a softer hairline. */
+.broadsheet-rule-bottom {
+  position: relative;
+  border-bottom: 2px solid var(--ink);
+}
+
+.broadsheet-rule-bottom::after {
+  content: '';
+  position: absolute;
+  bottom: -6px;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background-color: var(--rule-strong);
+  pointer-events: none;
+}

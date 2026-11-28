@@ -1,23 +1,21 @@
 <script setup lang="ts">
 /**
- * Minimalist Warm Broadsheet archive search page combining debounced
- * SearchBar queries with exact tag faceting and editorial index rows.
+ * Minimalist archive search page supporting debounced keyword lookup,
+ * exact tag faceting, and URL query pre-selection (?q=...&tag=...).
  */
 import type { BlogDto, TagDto } from '~~/shared/types/blog'
-import {
-  formatEditorialDate,
-  formatIssueIndex,
-  getAuthorLabel,
-  getExcerpt,
-} from '~/utils/editorial'
-import * as fontStyles from '~/utils/fontStyles'
 import { pageContainer } from '~/utils/layout'
+
+const route = useRoute()
+
+const initialQuery = typeof route.query.q === 'string' ? route.query.q : ''
+const initialTag = typeof route.query.tag === 'string' ? route.query.tag : ''
 
 const results = ref<BlogDto[]>([])
 const isLoading = ref(false)
 const searchError = ref<string | null>(null)
-const selectedTag = ref<string>('')
-const activeQuery = ref<string>('')
+const selectedTag = ref<string>(initialTag)
+const currentQuery = ref<string>(initialQuery)
 
 const { data: tags } = await useAsyncData<TagDto[]>(
   'search-tags',
@@ -25,7 +23,7 @@ const { data: tags } = await useAsyncData<TagDto[]>(
   { default: () => [] },
 )
 
-const hasSearched = computed(() => Boolean(activeQuery.value.trim() || selectedTag.value))
+const hasActiveFilter = computed(() => Boolean(currentQuery.value.trim() || selectedTag.value))
 
 function toggleTag(tagName: string) {
   selectedTag.value = selectedTag.value === tagName ? '' : tagName
@@ -33,38 +31,35 @@ function toggleTag(tagName: string) {
 </script>
 
 <template>
-  <div :class="[pageContainer, 'pt-10 pb-8 flex flex-col gap-10']">
-    <header class="max-w-3xl flex flex-col gap-3">
-      <p :class="fontStyles.kicker">
-        Archive Lookup
-      </p>
-      <h1 :class="fontStyles.displayHero">
-        Search the <span class="italic text-(--navy)">Bulletin</span>
+  <div :class="[pageContainer, 'pt-0 pb-10 sm:pb-14 lg:pb-16 flex flex-col gap-12']">
+    <header class="broadsheet-rule-bottom flex flex-col gap-5 pt-8 sm:pt-10 lg:pt-12 pb-10">
+      <h1 class="font-sans font-light text-[2.4rem] sm:text-[3.5rem] lg:text-[4.15rem] leading-[1.04] tracking-[-0.03em] text-(--ink) max-w-4xl">
+        Search the <span class="font-serif italic font-normal text-(--navy)">Archive</span>
       </h1>
-      <p :class="fontStyles.editorialDeck">
-        Find official announcements, workshop schedules, event recaps, or alumni stories
-        across the campus archive.
+      <p class="font-sans text-[1.02rem] leading-[1.7] text-(--ink-muted) max-w-2xl">
+        Find official announcements, workshop schedules, event recaps, and student stories across the campus archive.
       </p>
     </header>
 
-    <section class="max-w-3xl flex flex-col gap-5">
+    <div class="flex flex-col gap-6">
       <SearchBar
         :selected-tag="selectedTag"
+        :initial-query="initialQuery"
         @results="results = $event"
         @loading="isLoading = $event"
         @error="searchError = $event"
-        @query-change="activeQuery = $event"
+        @query-change="currentQuery = $event"
       />
 
-      <div v-if="tags && tags.length" class="flex flex-wrap items-center gap-2">
-        <span class="font-mono text-[11px] uppercase tracking-[0.14em] text-(--ink-faint) mr-1">
-          Topics:
+      <div v-if="tags && tags.length > 0" class="flex flex-wrap items-center gap-2">
+        <span class="font-mono text-[0.68rem] uppercase tracking-[0.12em] text-(--ink-faint) mr-2">
+          Filter by Tag
         </span>
         <button
           v-for="tag in tags"
           :key="tag.id"
           type="button"
-          class="px-3 py-1 font-mono text-[11px] uppercase tracking-[0.12em] border transition-colors cursor-pointer"
+          class="inline-flex items-center gap-1.5 px-3.5 py-1.5 border font-mono text-[0.7rem] uppercase tracking-[0.1em] cursor-pointer transition-colors"
           :class="
             selectedTag === tag.name
               ? 'bg-(--navy) text-(--paper) border-(--navy)'
@@ -72,118 +67,78 @@ function toggleTag(tagName: string) {
           "
           @click="toggleTag(tag.name)"
         >
+          <span
+            v-if="tag.name.toLowerCase() === 'announcement'"
+            class="w-1.5 h-1.5 rounded-full"
+            :class="selectedTag === tag.name ? 'bg-(--brass-soft)' : 'bg-(--brass)'"
+            aria-hidden="true"
+          />
           {{ tag.name }}
         </button>
       </div>
-    </section>
+    </div>
 
-    <!-- Results area -->
-    <section class="pt-4 border-t border-(--rule)">
-      <div v-if="isLoading" class="py-12 flex flex-col gap-4 animate-pulse">
-        <div v-for="n in 3" :key="n" class="py-6 border-b border-(--rule) flex flex-col gap-2.5">
-          <div class="h-3 w-28 bg-(--paper-soft)" />
-          <div class="h-7 w-2/3 bg-(--paper-soft)" />
-          <div class="h-4 w-5/6 bg-(--paper-soft)" />
-        </div>
+    <!-- Search status & editorial result list -->
+    <section class="flex flex-col gap-4">
+      <div v-if="isLoading">
+        <BlogsSkeletonBlogs />
       </div>
 
       <div
         v-else-if="searchError"
-        class="border border-(--rule) bg-(--paper-soft) p-8 text-center flex flex-col items-center gap-2"
+        class="py-12 px-6 border border-(--rule) bg-(--paper-soft) flex flex-col gap-2"
       >
-        <p class="font-mono text-[11px] uppercase tracking-[0.16em] text-(--crimson)">
-          Search Error
-        </p>
-        <p class="font-sans text-sm text-(--ink-muted)">
+        <span class="inline-flex items-center gap-2 font-mono text-[0.7rem] uppercase tracking-[0.14em] text-(--crimson)">
+          <span class="w-1.5 h-1.5 rounded-full bg-(--crimson)" aria-hidden="true" />
+          Search Unavailable
+        </span>
+        <p class="font-sans text-[0.94rem] text-(--ink-muted)">
           {{ searchError }}
         </p>
       </div>
 
       <div
-        v-else-if="!hasSearched"
-        class="py-14 flex flex-col gap-2 max-w-xl"
+        v-else-if="!hasActiveFilter"
+        class="py-14 border-y border-(--rule) flex flex-col gap-2"
       >
-        <p class="font-serif italic text-2xl text-(--ink-muted)">
-          Start typing a keyword or pick a topic above to filter the archive.
-        </p>
-        <p class="font-sans text-sm text-(--ink-faint)">
-          Searches across dispatch titles, descriptions, tags, and full article text.
+        <span class="font-mono text-[0.7rem] uppercase tracking-[0.14em] text-(--ink-faint)">
+          Ready to Query
+        </span>
+        <p class="font-serif text-[1.75rem] leading-snug text-(--ink)">
+          Type a keyword or select a category tag above to inspect the archive.
         </p>
       </div>
 
       <div
         v-else-if="results.length === 0"
-        class="py-14 flex flex-col items-start gap-3"
+        class="py-14 border-y border-(--rule) flex flex-col gap-2"
       >
-        <p class="font-serif text-2xl text-(--ink)">
-          No matching dispatches found.
+        <span class="font-mono tabular-nums text-[0.7rem] uppercase tracking-[0.14em] text-(--ink-faint)">
+          00 Matches Found
+        </span>
+        <p class="font-serif text-[1.75rem] leading-snug text-(--ink)">
+          No dispatches matched your current search criteria.
         </p>
-        <p class="font-sans text-sm text-(--ink-muted)">
-          Try a broader keyword or clear the active topic filter.
+        <p class="font-sans text-[0.92rem] text-(--ink-muted)">
+          Try broader keywords or clear the active tag filter.
         </p>
-        <button
-          v-if="selectedTag"
-          type="button"
-          class="font-mono text-xs uppercase tracking-[0.14em] text-(--navy) underline cursor-pointer"
-          @click="selectedTag = ''"
-        >
-          Clear "{{ selectedTag }}" filter
-        </button>
       </div>
 
-      <div v-else class="flex flex-col">
-        <p class="font-mono text-[11px] uppercase tracking-[0.16em] text-(--ink-faint) pb-4">
-          {{ results.length }} {{ results.length === 1 ? 'Match' : 'Matches' }} Found
-        </p>
-
-        <div class="flex flex-col divide-y divide-(--rule) border-t border-(--rule)">
-          <NuxtLink
-            v-for="(blog, idx) in results"
-            :key="blog.id"
-            :to="`/blogs/${blog.id}`"
-            class="group py-7 grid grid-cols-1 md:grid-cols-12 gap-4 items-baseline no-underline"
-          >
-            <div class="md:col-span-2 flex items-center gap-3">
-              <span class="font-mono text-xs text-(--ink-faint)">
-                {{ formatIssueIndex(idx) }}
-              </span>
-              <time
-                :datetime="blog.timestamps.postedAt"
-                class="font-mono text-xs text-(--ink-faint)"
-              >
-                {{ formatEditorialDate(blog.timestamps.postedAt) }}
-              </time>
-            </div>
-
-            <div class="md:col-span-8 flex flex-col gap-2">
-              <div v-if="blog.tags.length" class="flex flex-wrap gap-2">
-                <span
-                  v-for="tag in blog.tags"
-                  :key="tag"
-                  class="font-mono text-[10px] uppercase tracking-[0.16em] text-(--brass) font-medium"
-                >
-                  {{ tag }}
-                </span>
-              </div>
-              <h2 :class="[fontStyles.cardTitle, 'group-hover:text-(--navy) transition-colors']">
-                {{ blog.title }}
-              </h2>
-              <p :class="fontStyles.cardBody">
-                {{ getExcerpt(blog) }}
-              </p>
-              <p class="font-sans text-xs text-(--ink-faint) pt-1">
-                By {{ getAuthorLabel(blog) }}
-              </p>
-            </div>
-
-            <div class="md:col-span-2 md:text-right">
-              <span class="font-mono text-xs uppercase tracking-[0.14em] text-(--navy) opacity-70 group-hover:opacity-100 transition-opacity">
-                Read →
-              </span>
-            </div>
-          </NuxtLink>
+      <template v-else>
+        <div class="flex items-center justify-between font-mono tabular-nums text-[0.7rem] uppercase tracking-[0.14em] text-(--ink-faint)">
+          <span>{{ String(results.length).padStart(2, '0') }} Matches Found</span>
+          <span v-if="selectedTag" class="text-(--navy)">Tag · {{ selectedTag }}</span>
         </div>
-      </div>
+
+        <div class="flex flex-col border-t border-(--rule)">
+          <BlogsEditorialIndexRow
+            v-for="(blog, index) in results"
+            :key="blog.id"
+            :blog="blog"
+            :index="index"
+          />
+        </div>
+      </template>
     </section>
   </div>
 </template>

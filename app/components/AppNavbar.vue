@@ -9,6 +9,7 @@ import { pageContainer } from '~/utils/layout'
 
 const route = useRoute()
 const isOpen = ref(false)
+const isScrolled = ref(false)
 
 const navItems = [
   { label: 'Board', to: '/' },
@@ -22,6 +23,21 @@ const isActive = (path: string) => {
   return route.path === path || route.path.startsWith(`${path}/`)
 }
 
+const handleScroll = () => {
+  isScrolled.value = window.scrollY > 4
+}
+
+// Track scroll position client-side so the top-of-page masthead stays
+// borderless and transparent until content begins scrolling beneath it.
+onMounted(() => {
+  handleScroll()
+  window.addEventListener('scroll', handleScroll, { passive: true })
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('scroll', handleScroll)
+})
+
 watch(
   () => route.path,
   () => {
@@ -31,8 +47,15 @@ watch(
 </script>
 
 <template>
-  <!-- Sticky translucent paper masthead with single 1px archival hairline -->
-  <header class="sticky top-0 z-40 w-full bg-(--paper)/92 backdrop-blur-md border-b border-(--rule)">
+  <!-- Sticky masthead: transparent & borderless at scroll top, frosted paper on scroll -->
+  <header
+    class="sticky top-0 z-40 w-full border-b transition-colors duration-200"
+    :class="
+      isScrolled || isOpen
+        ? 'bg-(--paper)/92 backdrop-blur-md border-(--rule)'
+        : 'bg-transparent border-transparent'
+    "
+  >
     <div :class="[pageContainer, 'h-18 sm:h-20 flex items-center justify-between gap-6']">
       <NuxtLink
         to="/"
