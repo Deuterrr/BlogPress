@@ -1,43 +1,41 @@
-/** Typography utility presets carried forward from the BlogPress editorial design system. */
+/**
+ * Typography utility presets for the Swiss Gallery Index editorial design system.
+ * Pairs Instrument Serif (display), Inter (UI/body), and IBM Plex Mono (tabular metadata).
+ */
 
-export const pageTitle =
-  'font-[Helvetica] text-(length:--font-title-size) tracking-(--tracking-title) leading-[var(--leading-title-size)]'
+export const displayHero =
+  'font-editorial-serif text-[2.75rem] sm:text-[3.75rem] lg:text-[4.5rem] leading-[0.98] tracking-[-0.02em] text-(--ink)'
 
-export const sectionTitle =
-  'font-[Inter-SemiBold] text-(length:--font-header-section-size) tracking-(--tracking-header-section) leading-[var(--leading-text-size)] line-clamp-3 text-(--dark-blue-soft) italic text-center'
+export const editorialHeading =
+  'font-editorial-serif text-[1.85rem] sm:text-[2.25rem] leading-[1.08] tracking-[-0.015em] text-(--ink)'
 
-export const sectionHeader =
-  'font-[Inter-SemiBold] text-(length:--font-header-section-size) tracking-[-0.2px] leading-[var(--leading-text-size)] line-clamp-3 text-red-700'
+export const rowTitle =
+  'font-editorial-serif text-[1.6rem] sm:text-[1.9rem] leading-[1.12] tracking-[-0.01em] text-(--ink)'
 
-export const cardTitle =
-  'font-[Inter-SemiBold] text-(length:--font-header-details-size) tracking-(--tracking-header-details) leading-[var(--leading-header-details-size)] line-clamp-4 text-(--black)'
+export const monoEyebrow =
+  'font-editorial-mono text-[0.72rem] uppercase tracking-[0.14em] leading-none text-(--ink-subtle)'
 
-export const cardHeader =
-  'font-[Inter-SemiBold] text-(length:--font-header-details-size) tracking-[-0.6px] leading-[var(--leading-header-details-size)] line-clamp-4'
+export const monoMeta =
+  'font-editorial-mono text-[0.75rem] uppercase tracking-[0.06em] leading-snug text-(--ink-subtle)'
 
-export const cardBody =
-  'font-[Inter-Regular] text-(length:--font-text-size) leading-[var(--leading-text-size)] tracking-[0px] line-clamp-4'
+export const bodyProse =
+  'font-editorial-sans text-[1rem] sm:text-[1.05rem] leading-[1.75] text-(--ink)'
 
-export const bodyTitle =
-  'font-[Inter-SemiBold] text-(length:--font-header-details-size) tracking-(--tracking-header-details) leading-[var(--leading-header-details-size)] line-clamp-4'
+export const excerptText =
+  'font-editorial-sans text-[0.95rem] leading-[1.6] text-(--ink-muted)'
 
-export const bodyHeader =
-  'font-[Inter-SemiBold] text-(length:--font-header-section-size) tracking-(--tracking-header-details) leading-[var(--leading-text-size)] line-clamp-3 text-red-700'
-
-export const bodyText =
-  'font-[Inter-Regular] text-(length:--font-text-size) leading-[var(--leading-text-size)] tracking-[0px]'
-
-export const bodyTextBold =
-  'font-[Inter-SemiBold] text-(length:--font-text-size) leading-[var(--leading-text-size)] tracking-[0px]'
-
-export const footerHeader =
-  'font-[Inter-SemiBold] text-(length:--font-header-section-size) tracking-(--tracking-header-details) leading-[var(--leading-text-size)] line-clamp-3 text-(--gold)'
-
-export const navText =
-  'font-[Inter-Light] text-(length:--font-text-size) tracking-(--tracking-header-details) leading-[var(--leading-text-size)] line-clamp-3'
-
-export const bodyCard =
-  'font-[Inter-Regular] text-(length:--font-text-size) leading-[var(--leading-text-size)] tracking-[0px] line-clamp-4'
-
-export const caption =
-  'font-[Inter-Light] text-(length:--font-alt-size) leading-[var(--leading-text-size)] tracking-[0px] line-clamp-4'
+// Legacy preset aliases mapped to the Swiss editorial system so secondary routes stay styled.
+export const pageTitle = displayHero
+export const sectionTitle = monoEyebrow
+export const sectionHeader = monoEyebrow
+export const cardTitle = rowTitle
+export const cardHeader = editorialHeading
+export const cardBody = excerptText
+export const bodyTitle = editorialHeading
+export const bodyHeader = monoEyebrow
+export const bodyText = bodyProse
+export const bodyTextBold = 'font-editorial-sans font-medium text-[0.95rem] leading-[1.6] text-(--ink)'
+export const footerHeader = monoEyebrow
+export const navText = 'font-editorial-sans text-[0.875rem] tracking-[0.01em]'
+export const bodyCard = excerptText
+export const caption = monoMeta

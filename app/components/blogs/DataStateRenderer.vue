@@ -1,9 +1,14 @@
 <script setup lang="ts">
+/** Dispatches loading, error, empty, and success UI states for editorial feeds. */
 import type { FetchStatusValue } from '~~/shared/types/blog'
 import { FetchStatus } from '~~/shared/types/blog'
 
 defineProps<{
   fetchStatus: FetchStatusValue
+}>()
+
+const emit = defineEmits<{
+  retry: []
 }>()
 </script>
 
@@ -15,7 +20,7 @@ defineProps<{
     v-else-if="fetchStatus === FetchStatus.CONNECTION_ERROR || fetchStatus === FetchStatus.UNKNOWN_ERROR"
     name="error"
   >
-    <BlogsFetchError />
+    <BlogsFetchError @retry="emit('retry')" />
   </slot>
   <slot v-else-if="fetchStatus === FetchStatus.EMPTY" name="empty">
     <BlogsEmptyBlogs />

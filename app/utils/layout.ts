@@ -1,7 +1,12 @@
-/** Shared layout shell classes preserving fixed-header offset and Home's gold editorial gutter. */
+/** Shared editorial shell and container classes for the Swiss Gallery Index system. */
 
-// Offsets page content below the fixed desktop navbar height.
-export const baseLayout = 'flex flex-col min-h-screen w-full pt-24'
+export const baseLayout = 'flex flex-col min-h-screen w-full bg-(--surface) text-(--ink)'
 
-// Signature 48px gold left border framing the Home editorial split.
-export const mainContentLayout = 'border-l-48 border-(--gold) pt-12'
+// Centered Swiss architectural grid container used across every primary reader view.
+export const pageContainer = 'w-full max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12'
+
+// Narrower optimal reading column for long-form dispatches and editorial manifestos.
+export const readingContainer = 'w-full max-w-[780px] mx-auto px-5 sm:px-8'
+
+// Legacy alias kept so any older routes importing mainContentLayout remain type-safe.
+export const mainContentLayout = pageContainer

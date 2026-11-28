@@ -1,67 +1,100 @@
 <script setup lang="ts">
-/** Editorial About page preserving the newspaper column dividers and staggered light-blue gallery. */
-import * as fontStyles from '~/utils/fontStyles'
+/** Swiss Gallery editorial manifesto explaining BlogPress's digital wall magazine mission. */
+import { pageContainer } from '~/utils/layout'
 </script>
 
 <template>
-  <div class="flex flex-col w-full">
-    <section class="h-full w-full lg:w-[80%] flex my-14 px-6 lg:mx-12 lg:px-0 flex-col lg:flex-row box-border gap-4">
-      <div class="flex flex-col box-border gap-6">
-        <h1 :class="fontStyles.bodyHeader">
-          ABOUT
-        </h1>
-        <h2 :class="fontStyles.bodyTitle">
+  <div :class="[pageContainer, 'py-10 sm:py-14 lg:py-16 flex flex-col gap-16']">
+    <header class="flex flex-col gap-6 pb-10 border-b border-(--rule-strong)">
+      <span class="font-editorial-mono text-[0.7rem] uppercase tracking-[0.14em] text-(--ink-subtle)">
+        About · Editorial Manifesto
+      </span>
+      <h1 class="font-editorial-sans font-light text-[2.4rem] sm:text-[3.5rem] lg:text-[4.25rem] leading-[1.03] tracking-[-0.03em] text-(--ink) max-w-4xl">
+        A digital <span class="font-editorial-serif italic font-normal">wall magazine</span> built for campus clarity.
+      </h1>
+      <p class="font-editorial-sans text-[1.02rem] leading-[1.7] text-(--ink-muted) max-w-2xl">
+        Blogpress bridges the gap between rigid academic portals and fleeting group chats—giving campus leaders, faculty, and student organizations a calm, searchable space to inform students.
+      </p>
+    </header>
+
+    <!-- Two-column hairline-divided editorial story -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 pb-14 border-b border-(--rule)">
+      <div class="lg:col-span-4 flex flex-col gap-2">
+        <span class="font-editorial-mono text-[0.72rem] uppercase tracking-[0.14em] text-(--ink-subtle)">
+          01 / Background
+        </span>
+        <h2 class="font-editorial-serif text-[2.1rem] leading-[1.1] text-(--ink)">
           Our Story
         </h2>
-        <p :class="fontStyles.bodyText">
-          <span :class="fontStyles.bodyTextBold">CIKARANG, TEAM DEVELOPMENT - </span>
-          Blogpress was founded to revive the spirit of traditional college newsletters in a digital space.
-          We wanted to build something familiar yet fresh, a place where important updates, student voices, and campus stories can live together.
-          By using a blog format, we combine the depth and structure of newsletters with the convenience and reach of modern web publishing.
-        </p>
-        <p :class="fontStyles.bodyText">
-          This platform serves as a digital bulletin board for our entire college community.
-          Whether it's academic highlights, event recaps, personal reflections, or department news, Blogpress ensures that no information gets lost.
-        </p>
       </div>
-      <div class="hidden lg:block border-r border-(--black)" />
-      <div class="flex-2 flex flex-col gap-3 bg-(--light-blue)">
-        <div class="flex flex-col box-border gap-2 min-h-80">
-          <div class="w-full lg:w-160 h-120" />
-        </div>
+
+      <div class="lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-8 font-editorial-sans text-[0.98rem] leading-[1.75] text-(--ink-muted)">
+        <p>
+          <strong class="font-medium text-(--ink)">Cikarang, Editorial Development — </strong>
+          Blogpress was founded to revive the spirit of traditional college wall magazines in a modern digital format. We wanted something familiar yet enduring: a shared board where official notices, student voices, and campus milestones live together without getting buried in chat threads.
+        </p>
+        <p>
+          By pairing structured publishing with instant search, Blogpress acts as a permanent bulletin board for the entire informatics community—ensuring event recaps, workshop announcements, and departmental guidance stay effortless to read and impossible to lose.
+        </p>
       </div>
     </section>
 
-    <section class="h-full flex my-14 mx-6 lg:mx-12 flex-row box-border gap-4 overflow-x-auto no-scrollbar">
-      <div class="flex-2 flex flex-row gap-3">
-        <div class="w-84 h-110 shrink-0 bg-(--light-blue)" />
-        <div class="w-84 h-80 shrink-0 bg-(--light-blue)" />
-        <div class="w-84 h-94 shrink-0 bg-(--light-blue)" />
-        <div class="w-84 h-60 shrink-0 bg-(--light-blue)" />
-      </div>
-    </section>
-
-    <section class="h-fit flex my-14 pb-42 mx-6 lg:mx-12 flex-col lg:flex-row box-border gap-4">
-      <div class="flex-2 flex flex-col gap-3 bg-(--light-blue)">
-        <div class="w-full lg:w-120 h-80" />
-      </div>
-      <div class="hidden lg:block border-r border-(--black)" />
-      <div class="flex flex-col box-border gap-6 h-full">
-        <h2 :class="fontStyles.bodyTitle">
-          Vision and Mission
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 pb-14 border-b border-(--rule)">
+      <div class="lg:col-span-4 flex flex-col gap-2">
+        <span class="font-editorial-mono text-[0.72rem] uppercase tracking-[0.14em] text-(--ink-subtle)">
+          02 / Direction
+        </span>
+        <h2 class="font-editorial-serif text-[2.1rem] leading-[1.1] text-(--ink)">
+          Vision &amp; Mission
         </h2>
-        <div class="flex flex-col md:flex-row gap-4 h-full">
-          <p :class="fontStyles.bodyText">
-            <span :class="fontStyles.bodyTextBold">CIKARANG, TEAM DEVELOPMENT - </span>
-            Our vision is to be the go-to source of trustworthy, relevant, and engaging information for our college community.
-            We aim to create a lasting platform that reflects the diversity, energy, and growth happening on campus every day.
-          </p>
-          <div class="hidden md:block border-r border-(--black)" />
-          <p :class="fontStyles.bodyText">
-            Our mission is to make information accessible, preserve student and staff contributions, and encourage open communication.
-            We are committed to delivering clear, well-organized content while fostering a culture of storytelling, collaboration, and shared knowledge within the academic environment.
+      </div>
+
+      <div class="lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-8 font-editorial-sans text-[0.98rem] leading-[1.75] text-(--ink-muted)">
+        <div class="flex flex-col gap-2.5">
+          <h3 class="font-editorial-mono text-[0.7rem] uppercase tracking-[0.14em] text-(--ink)">
+            Vision
+          </h3>
+          <p>
+            To be the trusted, high-signal publication for campus life—reflecting the diversity, technical craft, and momentum happening across our academic community every semester.
           </p>
         </div>
+
+        <div class="flex flex-col gap-2.5">
+          <h3 class="font-editorial-mono text-[0.7rem] uppercase tracking-[0.14em] text-(--ink)">
+            Mission
+          </h3>
+          <p>
+            To keep essential information transparent, preserve contributions from faculty and student boards, and encourage a culture of thoughtful communication within campus.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Structured editorial colophon strip -->
+    <section class="grid grid-cols-1 sm:grid-cols-3 gap-8">
+      <div class="flex flex-col gap-1.5">
+        <span class="font-editorial-mono text-[0.68rem] uppercase tracking-[0.14em] text-(--ink-subtle)">
+          Format
+        </span>
+        <p class="font-editorial-serif text-[1.45rem] text-(--ink)">
+          Digital Wall Magazine
+        </p>
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <span class="font-editorial-mono text-[0.68rem] uppercase tracking-[0.14em] text-(--ink-subtle)">
+          Community
+        </span>
+        <p class="font-editorial-serif text-[1.45rem] text-(--ink)">
+          Informatics · Students &amp; Faculty
+        </p>
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <span class="font-editorial-mono text-[0.68rem] uppercase tracking-[0.14em] text-(--ink-subtle)">
+          Campus Desk
+        </span>
+        <p class="font-editorial-serif text-[1.45rem] text-(--ink)">
+          President University, Cikarang
+        </p>
       </div>
     </section>
   </div>

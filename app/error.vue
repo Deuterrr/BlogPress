@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { NuxtError } from '#app'
-import * as fontStyles from '~/utils/fontStyles'
 
 const props = defineProps<{
   error: NuxtError
@@ -10,22 +9,22 @@ const handleReturnHome = () => clearError({ redirect: '/' })
 </script>
 
 <template>
-  <div class="min-h-screen flex flex-col items-center justify-center bg-(--white) px-6 text-center gap-6">
-    <p :class="[fontStyles.bodyHeader]">
-      ERROR {{ props.error.statusCode || 404 }}
-    </p>
-    <h1 :class="[fontStyles.pageTitle, 'text-(--dark-blue-soft)']">
-      {{ props.error.statusCode === 404 ? '404 - Page Not Found' : 'Something Went Wrong' }}
+  <div class="min-h-screen flex flex-col items-center justify-center bg-(--surface) text-(--ink) px-6 text-center gap-6">
+    <span class="font-editorial-mono text-[0.72rem] uppercase tracking-[0.16em] text-(--ink-subtle)">
+      Board Error · {{ props.error.statusCode || 404 }}
+    </span>
+    <h1 class="font-editorial-serif text-[3.25rem] sm:text-[4.5rem] leading-none text-(--ink)">
+      {{ props.error.statusCode === 404 ? 'Page Not Found' : 'Something Went Wrong' }}
     </h1>
-    <p :class="[fontStyles.bodyText, 'text-(--dark-grey) max-w-md']">
-      {{ props.error.statusMessage || 'The page you are looking for could not be found.' }}
+    <p class="font-editorial-sans text-[0.96rem] leading-[1.65] text-(--ink-muted) max-w-md">
+      {{ props.error.statusMessage || 'The dispatch or page you are looking for could not be located on the board.' }}
     </p>
     <button
       type="button"
-      class="px-6 py-3 bg-(--dark-blue) text-(--white) font-[Inter-SemiBold] cursor-pointer hover:bg-(--dark-blue-soft) transition-colors"
+      class="mt-2 px-6 py-3 bg-(--ink) text-(--surface) border border-(--ink) font-editorial-mono text-[0.72rem] uppercase tracking-[0.14em] cursor-pointer hover:bg-transparent hover:text-(--ink) transition-colors"
       @click="handleReturnHome"
     >
-      Go Back Home
+      Return to Board
     </button>
   </div>
 </template>

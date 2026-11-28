@@ -17,7 +17,7 @@ export default defineNuxtConfig({
 
   app: {
     head: {
-      title: 'Blogpress',
+      title: 'Blogpress — Campus Wall Magazine',
       htmlAttrs: {
         lang: 'en',
       },
@@ -26,7 +26,17 @@ export default defineNuxtConfig({
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
         {
           name: 'description',
-          content: 'Discover fresh perspectives and stay informed with BlogPress.',
+          content: 'Official campus notices, student dispatches, and informatics updates in a curated digital wall magazine.',
+        },
+      ],
+      // Free OFL Google Fonts pairing for the Swiss Gallery Index editorial system:
+      // Instrument Serif (display), Inter (UI/body), and IBM Plex Mono (tabular metadata).
+      link: [
+        { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
+        { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
+        {
+          rel: 'stylesheet',
+          href: 'https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600&display=swap',
         },
       ],
     },
