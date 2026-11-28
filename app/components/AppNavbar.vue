@@ -4,9 +4,9 @@
  * and Burger across both mobile and desktop viewports, paired with a floating
  * navigation panel for full site access.
  */
-import type { MediaLink, NavItem } from '~/components/AppNavPanel.vue'
 import * as fontStyles from '~/utils/fontStyles'
 import { pageContainer } from '~/utils/layout'
+import { SITE_MEDIA_LINKS, SITE_NAV_ITEMS } from '~/utils/site'
 
 const route = useRoute()
 const router = useRouter()
@@ -14,34 +14,6 @@ const router = useRouter()
 const isOpen = ref(false)
 const isScrolled = ref(false)
 const burgerButtonRef = ref<HTMLButtonElement | null>(null)
-
-const navItems: readonly NavItem[] = [
-  { label: 'Home', to: '/' },
-  { label: 'Search', to: '/search' },
-  { label: 'Archive', to: '/blogs' },
-  { label: 'About', to: '/about' },
-]
-
-const mediaLinks: readonly MediaLink[] = [
-  {
-    label: 'Email',
-    href: 'mailto:contact@blogpress.com',
-    display: 'contact@blogpress.com',
-    icon: 'email',
-  },
-  {
-    label: 'Instagram',
-    href: '#',
-    display: 'blogpress_',
-    icon: 'instagram',
-  },
-  {
-    label: 'X / Twitter',
-    href: '#',
-    display: 'blogpress_',
-    icon: 'x',
-  },
-]
 
 const isActive = (path: string) => {
   if (path === '/') return route.path === '/'
@@ -255,8 +227,8 @@ onBeforeUnmount(() => {
 
     <AppNavPanel
       :open="isOpen"
-      :nav-items="navItems"
-      :media-links="mediaLinks"
+      :nav-items="SITE_NAV_ITEMS"
+      :media-links="SITE_MEDIA_LINKS"
       :is-active="isActive"
       @close="closePanel"
     />

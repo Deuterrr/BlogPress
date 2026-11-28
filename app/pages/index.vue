@@ -13,6 +13,7 @@ import {
   isAnnouncementBlog,
 } from '~/utils/editorial'
 import { pageContainer } from '~/utils/layout'
+import { SITE_DESCRIPTION } from '~/utils/site'
 
 const { blogs, fetchStatus, refresh } = useBlogs('home-blogs')
 
@@ -52,7 +53,7 @@ const filteredDispatches = computed(() => {
           Official <span class="font-serif italic font-normal text-(--navy)">notices</span> &amp; campus <span class="font-serif italic font-normal text-(--navy)">dispatches</span>.
         </h1>
         <p class="font-sans text-[1.02rem] leading-[1.7] text-(--ink-muted) max-w-2xl">
-          Authoritative updates from faculty, student leadership, and campus editors—structured for clarity and built to last.
+          {{ SITE_DESCRIPTION }}
         </p>
       </header>
 
