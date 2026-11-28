@@ -1,65 +1,182 @@
 <script setup lang="ts">
 /**
- * Minimalist Warm Broadsheet sticky masthead navigation.
- * Keeps public navigation strictly reader-focused (Board, Archive, Search, About)
- * without auth or authoring clutter.
+ * Minimalist Warm Broadsheet sticky masthead showing strictly Logo, Search,
+ * and Burger across both mobile and desktop viewports, paired with a floating
+ * navigation panel for full site access.
  */
+import type { MediaLink, NavItem } from '~/components/AppNavPanel.vue'
 import * as fontStyles from '~/utils/fontStyles'
 import { pageContainer } from '~/utils/layout'
 
 const route = useRoute()
+const router = useRouter()
+
 const isOpen = ref(false)
 const isScrolled = ref(false)
+const burgerButtonRef = ref<HTMLButtonElement | null>(null)
 
-const navItems = [
-  { label: 'Board', to: '/' },
-  { label: 'Archive', to: '/blogs' },
+const navItems: readonly NavItem[] = [
+  { label: 'Home', to: '/' },
   { label: 'Search', to: '/search' },
+  { label: 'Archive', to: '/blogs' },
   { label: 'About', to: '/about' },
-] as const
+]
+
+const mediaLinks: readonly MediaLink[] = [
+  {
+    label: 'Email',
+    href: 'mailto:contact@blogpress.com',
+    display: 'contact@blogpress.com',
+    icon: 'email',
+  },
+  {
+    label: 'Instagram',
+    href: '#',
+    display: 'blogpress_',
+    icon: 'instagram',
+  },
+  {
+    label: 'X / Twitter',
+    href: '#',
+    display: 'blogpress_',
+    icon: 'x',
+  },
+]
 
 const isActive = (path: string) => {
   if (path === '/') return route.path === '/'
   return route.path === path || route.path.startsWith(`${path}/`)
 }
 
+const isSearchActive = computed(() => isActive('/search'))
+
 const handleScroll = () => {
   isScrolled.value = window.scrollY > 4
 }
+
+const focusSearchInput = () => {
+  const input = document.getElementById('editorial-search-input')
+  if (input instanceof HTMLInputElement) {
+    input.focus()
+  }
+}
+
+const handleSearchClick = async (event: MouseEvent) => {
+  if (isOpen.value) {
+    isOpen.value = false
+  }
+
+  // When already on the search page, keep clicks responsive by jumping focus
+  // straight into the archive query input.
+  if (route.path === '/search') {
+    event.preventDefault()
+    await nextTick()
+    focusSearchInput()
+  }
+}
+
+const closePanel = async (restoreFocus: boolean) => {
+  if (!isOpen.value) return
+  isOpen.value = false
+
+  if (restoreFocus) {
+    await nextTick()
+    burgerButtonRef.value?.focus()
+  }
+}
+
+// Allow power users to press "/" outside editable fields to jump directly
+// to the archive search input without crowding the masthead with an input box.
+const handleGlobalShortcut = async (event: KeyboardEvent) => {
+  if (isOpen.value || event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) {
+    return
+  }
+
+  const target = event.target as HTMLElement | null
+  if (
+    target
+    && (target.tagName === 'INPUT'
+      || target.tagName === 'TEXTAREA'
+      || target.tagName === 'SELECT'
+      || target.isContentEditable)
+  ) {
+    return
+  }
+
+  event.preventDefault()
+  if (route.path !== '/search') {
+    await router.push('/search')
+  }
+  await nextTick()
+  focusSearchInput()
+}
+
+// Lock page scroll while the floating panel is open and compensate for the
+// scrollbar gutter so desktop layouts do not jitter horizontally.
+let previousOverflow = ''
+let previousBodyPaddingRight = ''
+
+const applyScrollLock = (locked: boolean) => {
+  if (!import.meta.client) return
+
+  if (locked) {
+    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth
+    previousOverflow = document.documentElement.style.overflow
+    previousBodyPaddingRight = document.body.style.paddingRight
+
+    document.documentElement.style.overflow = 'hidden'
+    if (scrollbarWidth > 0) {
+      document.body.style.paddingRight = `${scrollbarWidth}px`
+    }
+  } else {
+    document.documentElement.style.overflow = previousOverflow
+    document.body.style.paddingRight = previousBodyPaddingRight
+  }
+}
+
+watch(isOpen, (open) => {
+  applyScrollLock(open)
+})
+
+watch(
+  () => route.fullPath,
+  () => {
+    isOpen.value = false
+  },
+)
 
 // Track scroll position client-side so the top-of-page masthead stays
 // borderless and transparent until content begins scrolling beneath it.
 onMounted(() => {
   handleScroll()
   window.addEventListener('scroll', handleScroll, { passive: true })
+  window.addEventListener('keydown', handleGlobalShortcut)
 })
 
 onBeforeUnmount(() => {
+  if (isOpen.value) {
+    applyScrollLock(false)
+  }
   window.removeEventListener('scroll', handleScroll)
+  window.removeEventListener('keydown', handleGlobalShortcut)
 })
-
-watch(
-  () => route.path,
-  () => {
-    isOpen.value = false
-  },
-)
 </script>
 
 <template>
-  <!-- Sticky masthead: transparent & borderless at scroll top, frosted paper on scroll -->
   <header
     class="sticky top-0 z-40 w-full border-b transition-colors duration-200"
     :class="
-      isScrolled || isOpen
+      isScrolled
         ? 'bg-(--paper)/92 backdrop-blur-md border-(--rule)'
         : 'bg-transparent border-transparent'
     "
   >
     <div :class="[pageContainer, 'h-18 sm:h-20 flex items-center justify-between gap-6']">
+      <!-- Logo / Wordmark -->
       <NuxtLink
         to="/"
-        class="flex items-baseline gap-3 no-underline group"
+        class="flex items-baseline gap-3 no-underline group focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--navy)"
+        @click="isOpen = false"
       >
         <span :class="[fontStyles.mastheadWordmark, 'group-hover:text-(--ink) transition-colors']">
           Blogpress
@@ -69,100 +186,79 @@ watch(
         </span>
       </NuxtLink>
 
-      <!-- Desktop navigation -->
-      <nav aria-label="Primary navigation" class="hidden md:flex items-center gap-8">
+      <!-- Minimal utility actions: Search + Burger across mobile & desktop -->
+      <div class="flex items-center gap-1 sm:gap-1.5 -mr-2">
         <NuxtLink
-          v-for="item in navItems"
-          :key="item.to"
-          :to="item.to"
-          :data-active="isActive(item.to)"
-          :class="[
-            fontStyles.navText,
-            'editorial-link py-1 no-underline transition-colors',
-            isActive(item.to)
-              ? 'text-(--navy)'
-              : 'text-(--ink-muted) hover:text-(--ink)',
-          ]"
+          to="/search"
+          aria-label="Search archive"
+          title="Search (/)"
+          :aria-current="isSearchActive ? 'page' : undefined"
+          class="relative inline-flex items-center justify-center h-10 w-10 transition-colors hover:bg-(--paper-soft) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--navy)"
+          :class="isSearchActive ? 'text-(--navy)' : 'text-(--ink) hover:text-(--navy)'"
+          @click="handleSearchClick"
         >
-          {{ item.label }}
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="19"
+            height="19"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.8-3.8" />
+          </svg>
+          <span
+            v-if="isSearchActive"
+            class="absolute bottom-1.5 w-1 h-1 rounded-full bg-(--brass)"
+            aria-hidden="true"
+          />
         </NuxtLink>
-      </nav>
 
-      <!-- Mobile menu toggle -->
-      <button
-        type="button"
-        class="md:hidden inline-flex items-center justify-center p-2 -mr-2 text-(--ink) cursor-pointer"
-        :aria-expanded="isOpen"
-        aria-label="Toggle navigation menu"
-        @click="isOpen = !isOpen"
-      >
-        <svg
-          v-if="isOpen"
-          xmlns="http://www.w3.org/2000/svg"
-          width="22"
-          height="22"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.75"
-          stroke-linecap="round"
-          stroke-linejoin="round"
+        <button
+          ref="burgerButtonRef"
+          type="button"
+          class="group inline-flex items-center justify-center h-10 w-10 text-(--ink) hover:text-(--navy) hover:bg-(--paper-soft) transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--navy)"
+          :aria-expanded="isOpen"
+          aria-controls="site-nav-panel"
+          :aria-label="isOpen ? 'Close navigation menu' : 'Open navigation menu'"
+          @click="isOpen = !isOpen"
         >
-          <path d="M18 6 6 18" />
-          <path d="m6 6 12 12" />
-        </svg>
-        <svg
-          v-else
-          xmlns="http://www.w3.org/2000/svg"
-          width="22"
-          height="22"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.75"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <line x1="4" x2="20" y1="8" y2="8" />
-          <line x1="4" x2="20" y1="16" y2="16" />
-        </svg>
-      </button>
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="21"
+            height="21"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <line x1="3.5" x2="20.5" y1="9" y2="9" />
+            <line
+              x1="7.5"
+              x2="20.5"
+              y1="15"
+              y2="15"
+              class="transition-all duration-200 group-hover:[transform:translateX(-2px)]"
+            />
+          </svg>
+        </button>
+      </div>
     </div>
 
-    <!-- Mobile slide-down drawer -->
-    <Transition
-      enter-active-class="transition duration-200 ease-out"
-      enter-from-class="opacity-0 -translate-y-2"
-      enter-to-class="opacity-100 translate-y-0"
-      leave-active-class="transition duration-150 ease-in"
-      leave-from-class="opacity-100 translate-y-0"
-      leave-to-class="opacity-0 -translate-y-2"
-    >
-      <nav
-        v-if="isOpen"
-        aria-label="Mobile navigation"
-        class="md:hidden border-t border-(--rule) bg-(--paper) px-5 py-6"
-      >
-        <ul class="flex flex-col divide-y divide-(--rule)">
-          <li v-for="item in navItems" :key="item.to">
-            <NuxtLink
-              :to="item.to"
-              class="flex items-center justify-between py-3.5 no-underline"
-              :class="
-                isActive(item.to)
-                  ? 'font-serif text-2xl text-(--navy)'
-                  : 'font-serif text-2xl text-(--ink-muted) hover:text-(--ink)'
-              "
-            >
-              <span>{{ item.label }}</span>
-              <span
-                v-if="isActive(item.to)"
-                class="w-1.5 h-1.5 rounded-full bg-(--brass)"
-              />
-            </NuxtLink>
-          </li>
-        </ul>
-      </nav>
-    </Transition>
+    <AppNavPanel
+      :open="isOpen"
+      :nav-items="navItems"
+      :media-links="mediaLinks"
+      :is-active="isActive"
+      @close="closePanel"
+    />
   </header>
 </template>
