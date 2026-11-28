@@ -2,6 +2,7 @@
 /** Warm Broadsheet dark heritage-navy editorial colophon footer. */
 import * as fontStyles from '~/utils/fontStyles'
 import { pageContainer } from '~/utils/layout'
+import { SITE_DESCRIPTION, SITE_MEDIA_LINKS, SITE_NAV_ITEMS } from '~/utils/site'
 
 const currentYear = new Date().getFullYear()
 </script>
@@ -18,35 +19,21 @@ const currentYear = new Date().getFullYear()
             Blogpress
           </NuxtLink>
           <p class="font-sans text-sm leading-[1.7] text-(--paper)/75">
-            A digital campus wall magazine built for clarity—bringing official notices,
-            informatics updates, and student stories out of ephemeral group chats and into
-            a lasting editorial archive.
+            {{ SITE_DESCRIPTION }}
           </p>
         </div>
 
         <div class="md:col-span-3 flex flex-col gap-4">
           <h2 :class="fontStyles.footerHeader">
-            Directory
+            Navigation
           </h2>
           <ul class="flex flex-col gap-2.5 text-sm text-(--paper)/80">
-            <li>
-              <NuxtLink to="/" class="hover:text-(--paper) transition-colors no-underline">
-                Bulletin Board
-              </NuxtLink>
-            </li>
-            <li>
-              <NuxtLink to="/blogs" class="hover:text-(--paper) transition-colors no-underline">
-                Full Archive
-              </NuxtLink>
-            </li>
-            <li>
-              <NuxtLink to="/search" class="hover:text-(--paper) transition-colors no-underline">
-                Search Index
-              </NuxtLink>
-            </li>
-            <li>
-              <NuxtLink to="/about" class="hover:text-(--paper) transition-colors no-underline">
-                About &amp; Manifesto
+            <li v-for="item in SITE_NAV_ITEMS" :key="item.to">
+              <NuxtLink
+                :to="item.to"
+                class="hover:text-(--paper) transition-colors no-underline"
+              >
+                {{ item.label }}
               </NuxtLink>
             </li>
           </ul>
@@ -54,27 +41,41 @@ const currentYear = new Date().getFullYear()
 
         <div class="md:col-span-3 flex flex-col gap-4">
           <h2 :class="fontStyles.footerHeader">
-            Editorial Desk
+            Media
           </h2>
-          <div class="flex flex-col gap-2.5 text-sm text-(--paper)/80 leading-[1.6]">
-            <p>President University<br>Jl. Ki Hajar Dewantara, Cikarang</p>
-            <a
-              href="mailto:contact@blogpress.com"
-              class="text-(--brass-soft) hover:text-(--paper) transition-colors no-underline w-fit"
-            >
-              contact@blogpress.com
-            </a>
-          </div>
+          <ul class="flex flex-col gap-2.5">
+            <li v-for="media in SITE_MEDIA_LINKS" :key="media.label">
+              <a
+                :href="media.href"
+                class="inline-flex items-center gap-2 font-mono text-[0.78rem] tracking-[0.02em] text-(--paper)/80 hover:text-(--paper) transition-colors no-underline w-fit"
+                @click="media.href === '#' ? $event.preventDefault() : undefined"
+              >
+                <MediaIcon :icon="media.icon" class="text-(--brass-soft) shrink-0" />
+                <span>{{ media.display }}</span>
+              </a>
+            </li>
+          </ul>
         </div>
       </div>
 
       <div class="pt-6 border-t border-(--brass)/35 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <p class="font-mono text-[11px] uppercase tracking-[0.14em] text-(--brass-soft)">
-          © {{ currentYear }} Blogpress Editorial Board
+          © {{ currentYear }} Blogpress. All rights reserved.
         </p>
-        <p class="font-mono text-[11px] uppercase tracking-[0.14em] text-(--paper)/50">
-          Informatics Digital Wall Magazine
-        </p>
+        <div class="flex items-center gap-5 font-mono text-[11px] uppercase tracking-[0.14em] text-(--paper)/65">
+          <NuxtLink
+            to="/legal#terms"
+            class="hover:text-(--paper) transition-colors no-underline"
+          >
+            Terms
+          </NuxtLink>
+          <NuxtLink
+            to="/legal#privacy"
+            class="hover:text-(--paper) transition-colors no-underline"
+          >
+            Privacy
+          </NuxtLink>
+        </div>
       </div>
     </div>
   </footer>
