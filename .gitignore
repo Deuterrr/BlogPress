@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+
+# Nuxt & Nitro build artifacts
+.nuxt/
+.output/
+.nitro/
+.cache/
+.data/
+dist/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Local-only agent and planning directories
+.agents/
+.agent/
+.skills/
+legacy_docs/
+
+# Logs and OS artifacts
+*.log
+.DS_Store
+Thumbs.db
