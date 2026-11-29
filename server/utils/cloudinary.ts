@@ -12,6 +12,7 @@ const ALLOWED_IMAGE_MIMES = new Set([
 ])
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024 // 5 MB upload cap
+const CLOUDINARY_TIMEOUT_MS = 15_000 // Bounds outbound media upload wait
 
 export async function uploadImageToCloudinary(file: {
   data: Uint8Array
@@ -56,13 +57,29 @@ export async function uploadImageToCloudinary(file: {
   form.append('folder', folder)
   form.append('signature', signature)
 
-  const response = await fetch(
-    `https://api.cloudinary.com/v1_1/${cloudinaryCloudName}/image/upload`,
-    {
-      method: 'POST',
-      body: form,
-    },
-  )
+  let response: Response
+  try {
+    response = await fetch(
+      `https://api.cloudinary.com/v1_1/${cloudinaryCloudName}/image/upload`,
+      {
+        method: 'POST',
+        body: form,
+        signal: AbortSignal.timeout(CLOUDINARY_TIMEOUT_MS),
+      },
+    )
+  } catch (err) {
+    const errName = (err as { name?: string })?.name
+    if (errName === 'TimeoutError' || errName === 'AbortError') {
+      throw createError({
+        statusCode: 504,
+        statusMessage: 'Image upload to Cloudinary timed out.',
+      })
+    }
+    throw createError({
+      statusCode: 502,
+      statusMessage: 'Unable to reach Cloudinary.',
+    })
+  }
 
   if (!response.ok) {
     throw createError({

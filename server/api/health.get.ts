@@ -5,10 +5,11 @@ import { sql } from 'drizzle-orm'
 import { getDb, isDatabaseConfigured } from '../db'
 import type { HealthResponseDto } from '~~/shared/types/blog'
 
-export default defineEventHandler(async (): Promise<HealthResponseDto> => {
+export default defineEventHandler(async (event): Promise<HealthResponseDto> => {
   const timestamp = new Date().toISOString()
 
   if (!isDatabaseConfigured()) {
+    setResponseStatus(event, 503)
     return {
       status: 'degraded',
       database: 'unconfigured',
@@ -27,6 +28,7 @@ export default defineEventHandler(async (): Promise<HealthResponseDto> => {
     }
   } catch (err) {
     console.error('Health check Neon query failed:', err)
+    setResponseStatus(event, 503)
     return {
       status: 'degraded',
       database: 'error',

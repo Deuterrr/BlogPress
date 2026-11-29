@@ -19,7 +19,6 @@ export interface TagDto {
 
 export interface BlogAuthorDto {
   id: string
-  email: string
   displayName: string | null
 }
 
