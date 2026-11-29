@@ -18,7 +18,6 @@ interface RawBlogRow {
   deletedAt: Date | null
   author: {
     id: string
-    email: string
     displayName: string | null
   }
   blogTags: Array<{
@@ -46,7 +45,6 @@ export function serializeBlog(row: RawBlogRow): BlogDto {
     tags: row.blogTags.map((bt) => bt.tag.name),
     author: {
       id: row.author.id,
-      email: row.author.email,
       displayName: row.author.displayName,
     },
     timestamps: {
@@ -68,9 +66,9 @@ export async function fetchActiveBlogs(db: BlogPressDb, limit = 50, offset = 0):
     offset,
     with: {
       author: {
+        // SECURITY: Omit email from public blog projections to avoid exposing PII.
         columns: {
           id: true,
-          email: true,
           displayName: true,
         },
       },
@@ -97,9 +95,9 @@ export async function fetchActiveBlogById(db: BlogPressDb, id: string): Promise<
     where: and(eq(schema.blogs.id, id), ACTIVE_BLOG_FILTER),
     with: {
       author: {
+        // SECURITY: Omit email from public blog projections to avoid exposing PII.
         columns: {
           id: true,
-          email: true,
           displayName: true,
         },
       },
@@ -175,9 +173,9 @@ export async function searchActiveBlogs(
     offset: params.offset,
     with: {
       author: {
+        // SECURITY: Omit email from public blog projections to avoid exposing PII.
         columns: {
           id: true,
-          email: true,
           displayName: true,
         },
       },

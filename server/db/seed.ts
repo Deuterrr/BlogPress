@@ -84,10 +84,24 @@ const SAMPLE_BLOGS = [
   },
 ] as const
 
+const SEED_SCRYPT_COST = 16384
+const SEED_SCRYPT_BLOCK_SIZE = 8
+const SEED_SCRYPT_PARALLELIZATION = 1
+const SEED_SCRYPT_KEY_LENGTH = 64
+const SEED_SCRYPT_MAX_MEM = 32 * 1024 * 1024
+
+// Matches @adonisjs/hash Scrypt PHC serialization used by nuxt-auth-utils
+// verifyPassword() so the seeded editorial account can sign in.
 function hashSeedPassword(password: string): string {
-  const salt = randomBytes(16).toString('hex')
-  const derived = scryptSync(password, salt, 64).toString('hex')
-  return `scrypt:${salt}:${derived}`
+  const salt = randomBytes(16)
+  const derived = scryptSync(password, salt, SEED_SCRYPT_KEY_LENGTH, {
+    cost: SEED_SCRYPT_COST,
+    blockSize: SEED_SCRYPT_BLOCK_SIZE,
+    parallelization: SEED_SCRYPT_PARALLELIZATION,
+    maxmem: SEED_SCRYPT_MAX_MEM,
+  })
+  const toUnpaddedBase64 = (buf: Buffer) => buf.toString('base64').replace(/=+$/, '')
+  return `$scrypt$n=${SEED_SCRYPT_COST},r=${SEED_SCRYPT_BLOCK_SIZE},p=${SEED_SCRYPT_PARALLELIZATION}$${toUnpaddedBase64(salt)}$${toUnpaddedBase64(derived)}`
 }
 
 async function seed() {
@@ -114,6 +128,15 @@ async function seed() {
       })
       .returning()
     editor = inserted[0]!
+  } else if (!editor.passwordHash.startsWith('$scrypt$')) {
+    // Migrate legacy colon-formatted seed hashes to PHC format idempotently.
+    await db
+      .update(schema.users)
+      .set({
+        passwordHash: hashSeedPassword('BlogPressDemo!2026'),
+        updatedAt: new Date(),
+      })
+      .where(eq(schema.users.id, editor.id))
   }
 
   // Upsert default tags idempotently.

@@ -40,7 +40,7 @@ export function isAnnouncementBlog(blog: Pick<BlogDto, 'tags'>): boolean {
 
 /** Resolves the public editorial authority label for a dispatch author. */
 export function formatAuthorLabel(blog: Pick<BlogDto, 'author'>): string {
-  return blog.author.displayName?.trim() || blog.author.email || 'BlogPress Editorial'
+  return blog.author.displayName?.trim() || 'BlogPress Editorial'
 }
 
 /** Resolves the short dispatch summary, falling back to body copy when description is empty. */
