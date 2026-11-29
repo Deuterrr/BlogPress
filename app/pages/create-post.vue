@@ -1,10 +1,16 @@
 <script setup lang="ts">
-/** Authenticated blog authoring page with optional Cloudinary cover upload and tag selection. */
+/**
+ * Dashboard draft composer for approved Authors and Super Admins.
+ * Saves new posts as Verified Drafts and redirects to /post for publishing.
+ */
 import type { TagDto } from '~~/shared/types/blog'
-import * as fontStyles from '~/utils/fontStyles'
+
+definePageMeta({
+  layout: 'dashboard',
+  middleware: 'auth',
+})
 
 const router = useRouter()
-const { loggedIn } = useUserSession()
 
 const title = ref('')
 const description = ref('')
@@ -35,11 +41,6 @@ function toggleTag(tagName: string) {
 }
 
 async function handleSubmit() {
-  if (!loggedIn.value) {
-    await router.push('/login')
-    return
-  }
-
   formError.value = null
   isLoading.value = true
 
@@ -56,7 +57,7 @@ async function handleSubmit() {
       finalImageUrl = uploadRes.secure_url
     }
 
-    const created = await $fetch<{ id: string }>('/api/blogs', {
+    await $fetch<{ id: string }>('/api/blogs', {
       method: 'POST',
       body: {
         title: title.value,
@@ -67,11 +68,11 @@ async function handleSubmit() {
       },
     })
 
-    await router.push(`/blogs/${created.id}`)
+    await router.push('/post')
   } catch (err: unknown) {
     const fetchErr = err as { data?: { statusMessage?: string }; statusMessage?: string }
     formError.value =
-      fetchErr.data?.statusMessage || fetchErr.statusMessage || 'Failed to publish post.'
+      fetchErr.data?.statusMessage || fetchErr.statusMessage || 'Failed to save draft.'
   } finally {
     isLoading.value = false
   }
@@ -79,117 +80,145 @@ async function handleSubmit() {
 </script>
 
 <template>
-  <div class="w-full max-w-2xl mx-auto px-6 py-12 flex flex-col gap-6">
-    <div class="flex flex-col gap-2">
-      <p :class="fontStyles.bodyHeader">
-        EDITOR
-      </p>
-      <h1 :class="[fontStyles.bodyTitle, 'text-(--dark-blue)']">
-        Create New Post
-      </h1>
-    </div>
+  <div class="max-w-3xl flex flex-col gap-6">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div>
+        <h1 class="font-serif text-[2rem] leading-tight text-(--ink)">
+          Create Post
+        </h1>
+        <p class="mt-1 font-sans text-sm text-(--ink-muted)">
+          New posts are saved as Verified Drafts in <span class="font-mono text-xs text-(--ink)">/post</span>, where you or a Super Admin can publish them.
+        </p>
+      </div>
 
-    <div
-      v-if="!loggedIn"
-      class="p-6 bg-(--light-cream) border-l-4 border-(--gold) flex flex-col gap-3"
-    >
-      <p :class="fontStyles.bodyText">
-        You need to sign in before publishing a blog post.
-      </p>
       <NuxtLink
-        to="/login"
-        class="w-fit px-5 py-2.5 bg-(--dark-blue) text-(--white) font-[Inter-SemiBold] no-underline"
+        to="/post"
+        class="w-fit px-3.5 py-2 rounded-lg border border-(--rule-strong) bg-white font-sans text-xs font-medium text-(--ink) no-underline hover:border-(--navy)"
       >
-        Go to Login
+        ← View Posts
       </NuxtLink>
     </div>
 
-    <form v-else class="flex flex-col gap-5" @submit.prevent="handleSubmit">
+    <form
+      class="p-6 sm:p-8 bg-(--paper-elevated) border border-(--rule) rounded-xl flex flex-col gap-5"
+      @submit.prevent="handleSubmit"
+    >
       <div class="flex flex-col gap-1.5">
-        <label for="post-title" :class="fontStyles.bodyTextBold">Title</label>
+        <label for="post-title" class="font-sans text-xs font-medium text-(--ink-muted)">
+          Title
+        </label>
         <input
           id="post-title"
           v-model="title"
           type="text"
           required
           maxlength="200"
-          class="w-full p-3 border-2 border-(--light-grey) focus:outline-none focus:border-(--dark-blue-soft)"
+          placeholder="Headline for your campus dispatch"
+          class="w-full px-3.5 py-2.5 rounded-lg border border-(--rule-strong) bg-white font-sans text-sm text-(--ink) placeholder:text-(--ink-faint) focus:outline-none focus:border-(--ink)"
         >
       </div>
 
       <div class="flex flex-col gap-1.5">
-        <label for="post-description" :class="fontStyles.bodyTextBold">Short Description</label>
+        <label for="post-description" class="font-sans text-xs font-medium text-(--ink-muted)">
+          Short Description
+        </label>
         <textarea
           id="post-description"
           v-model="description"
           rows="3"
           maxlength="500"
-          class="w-full p-3 border-2 border-(--light-grey) focus:outline-none focus:border-(--dark-blue-soft)"
+          placeholder="Brief summary shown in feeds and search results"
+          class="w-full px-3.5 py-2.5 rounded-lg border border-(--rule-strong) bg-white font-sans text-sm text-(--ink) placeholder:text-(--ink-faint) focus:outline-none focus:border-(--ink)"
         />
       </div>
 
       <div class="flex flex-col gap-1.5">
-        <label for="post-content" :class="fontStyles.bodyTextBold">Full Content</label>
+        <label for="post-content" class="font-sans text-xs font-medium text-(--ink-muted)">
+          Full Content
+        </label>
         <textarea
           id="post-content"
           v-model="content"
           required
           rows="10"
-          class="w-full p-3 border-2 border-(--light-grey) focus:outline-none focus:border-(--dark-blue-soft)"
+          placeholder="Write the full article..."
+          class="w-full px-3.5 py-2.5 rounded-lg border border-(--rule-strong) bg-white font-sans text-sm text-(--ink) placeholder:text-(--ink-faint) focus:outline-none focus:border-(--ink)"
         />
       </div>
 
-      <div class="flex flex-col gap-1.5">
-        <label for="post-image-file" :class="fontStyles.bodyTextBold">Featured Image (Upload)</label>
-        <input
-          id="post-image-file"
-          type="file"
-          accept="image/png, image/jpeg, image/gif, image/webp"
-          class="w-full p-2 border-2 border-(--light-grey)"
-          @change="handleFileChange"
-        >
-      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="flex flex-col gap-1.5">
+          <label for="post-image-file" class="font-sans text-xs font-medium text-(--ink-muted)">
+            Featured Image (Upload)
+          </label>
+          <input
+            id="post-image-file"
+            type="file"
+            accept="image/png, image/jpeg, image/gif, image/webp"
+            class="w-full p-2 rounded-lg border border-(--rule-strong) bg-white text-xs text-(--ink-muted)"
+            @change="handleFileChange"
+          >
+        </div>
 
-      <div class="flex flex-col gap-1.5">
-        <label for="post-image-url" :class="fontStyles.bodyTextBold">Or Cover Image URL</label>
-        <input
-          id="post-image-url"
-          v-model="imageUrl"
-          type="url"
-          placeholder="https://..."
-          class="w-full p-3 border-2 border-(--light-grey) focus:outline-none focus:border-(--dark-blue-soft)"
-        >
+        <div class="flex flex-col gap-1.5">
+          <label for="post-image-url" class="font-sans text-xs font-medium text-(--ink-muted)">
+            Or Cover Image URL
+          </label>
+          <input
+            id="post-image-url"
+            v-model="imageUrl"
+            type="url"
+            placeholder="https://..."
+            class="w-full px-3.5 py-2.5 rounded-lg border border-(--rule-strong) bg-white font-sans text-sm text-(--ink) placeholder:text-(--ink-faint) focus:outline-none focus:border-(--ink)"
+          >
+        </div>
       </div>
 
       <div v-if="availableTags && availableTags.length" class="flex flex-col gap-2">
-        <span :class="fontStyles.bodyTextBold">Tags</span>
-        <div class="flex flex-wrap gap-3">
+        <span class="font-sans text-xs font-medium text-(--ink-muted)">Tags</span>
+        <div class="flex flex-wrap gap-2">
           <label
             v-for="tag in availableTags"
             :key="tag.id"
-            class="inline-flex items-center gap-2 px-3 py-1.5 bg-(--light-cream) border border-(--gold) cursor-pointer"
+            class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border cursor-pointer transition-colors"
+            :class="
+              selectedTags.includes(tag.name)
+                ? 'bg-(--navy) text-(--paper) border-(--navy)'
+                : 'bg-(--paper) text-(--ink-muted) border-(--rule-strong)'
+            "
           >
             <input
               type="checkbox"
+              class="sr-only"
               :checked="selectedTags.includes(tag.name)"
               @change="toggleTag(tag.name)"
             >
-            <span class="font-[Inter-Regular] text-sm">{{ tag.name }}</span>
+            <span class="font-mono text-[0.68rem] uppercase tracking-[0.08em]">
+              {{ tag.name }}
+            </span>
           </label>
         </div>
       </div>
 
-      <p v-if="formError" class="text-red-700 font-[Inter-Regular]">
+      <p v-if="formError" role="alert" class="font-sans text-xs text-(--crimson)">
         {{ formError }}
       </p>
 
-      <button
-        type="submit"
-        :disabled="isLoading"
-        class="w-fit px-6 py-3 bg-(--dark-blue) text-(--white) font-[Inter-SemiBold] cursor-pointer hover:bg-(--dark-blue-soft) transition-colors disabled:opacity-50"
-      >
-        {{ isLoading ? 'Publishing...' : 'Publish' }}
-      </button>
+      <div class="pt-2 flex items-center gap-3">
+        <button
+          type="submit"
+          :disabled="isLoading"
+          class="px-5 py-2.5 rounded-lg bg-(--ink) text-(--paper-elevated) font-sans text-xs font-medium cursor-pointer hover:bg-(--navy) transition-colors disabled:opacity-50"
+        >
+          {{ isLoading ? 'Saving Draft...' : 'Save as Draft' }}
+        </button>
+        <NuxtLink
+          to="/post"
+          class="px-4 py-2.5 rounded-lg border border-(--rule-strong) font-sans text-xs font-medium text-(--ink-muted) no-underline hover:text-(--ink)"
+        >
+          Cancel
+        </NuxtLink>
+      </div>
     </form>
   </div>
 </template>

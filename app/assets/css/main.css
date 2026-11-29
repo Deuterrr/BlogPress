@@ -92,18 +92,48 @@ body {
   .nav-backdrop-enter-active,
   .nav-backdrop-leave-active,
   .nav-panel-enter-active,
-  .nav-panel-leave-active {
+  .nav-panel-leave-active,
+  .auth-slide-next-enter-active,
+  .auth-slide-next-leave-active,
+  .auth-slide-prev-enter-active,
+  .auth-slide-prev-leave-active {
     transition: none;
   }
 
   .nav-panel-enter-from,
-  .nav-panel-leave-to {
+  .nav-panel-leave-to,
+  .auth-slide-next-enter-from,
+  .auth-slide-next-leave-to,
+  .auth-slide-prev-enter-from,
+  .auth-slide-prev-leave-to {
     transform: none;
   }
 
   .nav-panel-item {
     animation: none;
   }
+}
+
+/* Bidirectional horizontal step transitions for Offscript-style multi-step auth */
+.auth-slide-next-enter-active,
+.auth-slide-next-leave-active,
+.auth-slide-prev-enter-active,
+.auth-slide-prev-leave-active {
+  transition:
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s ease;
+}
+
+.auth-slide-next-enter-from,
+.auth-slide-prev-leave-to {
+  opacity: 0;
+  transform: translate3d(24px, 0, 0);
+}
+
+.auth-slide-next-leave-to,
+.auth-slide-prev-enter-from {
+  opacity: 0;
+  transform: translate3d(-24px, 0, 0);
 }
 
 /* Floating navigation overlay fade and directional sheet glide.

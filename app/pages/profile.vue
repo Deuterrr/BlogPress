@@ -3,11 +3,10 @@
 import * as fontStyles from '~/utils/fontStyles'
 
 const router = useRouter()
-const { loggedIn, user, clear } = useUserSession()
+const { loggedIn, user, logout } = useAuth()
 
 async function handleLogout() {
-  await $fetch('/api/auth/logout', { method: 'POST' })
-  await clear()
+  await logout()
   await router.push('/')
 }
 </script>
@@ -28,10 +27,30 @@ async function handleLogout() {
       <p :class="[fontStyles.bodyText, 'text-(--dark-grey)']">
         {{ user.email }}
       </p>
+      <div class="flex flex-wrap items-center gap-2 font-mono text-xs uppercase tracking-wider">
+        <span class="px-2.5 py-1 bg-(--dark-blue) text-(--white)">
+          {{ user.role === 'super_admin' ? 'Super Admin' : 'Author' }}
+        </span>
+        <span
+          v-if="user.isVerified"
+          class="px-2.5 py-1 border border-(--gold) text-(--dark-blue)"
+        >
+          Verified
+        </span>
+        <span v-if="user.organizationName" class="text-(--dark-grey)">
+          · {{ user.organizationName }}
+        </span>
+      </div>
       <div class="flex flex-wrap gap-4 pt-4">
         <NuxtLink
-          to="/create-post"
+          to="/dashboard"
           class="px-5 py-2.5 bg-(--dark-blue) text-(--white) font-[Inter-SemiBold] no-underline hover:bg-(--dark-blue-soft)"
+        >
+          Open Dashboard
+        </NuxtLink>
+        <NuxtLink
+          to="/create-post"
+          class="px-5 py-2.5 border-2 border-(--dark-blue) text-(--dark-blue) font-[Inter-SemiBold] no-underline hover:bg-(--dark-blue) hover:text-(--white) transition-colors"
         >
           Write a New Post
         </NuxtLink>

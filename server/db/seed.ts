@@ -1,12 +1,12 @@
 /**
  * Idempotent seed script for Neon Serverless PostgreSQL.
- * Populates default editorial tags and the rescued BlogPress sample articles.
+ * Ensures the env-configured Super Admin, editorial author, tags, and sample blogs.
  */
 import 'dotenv/config'
-import { randomBytes, scryptSync } from 'node:crypto'
 import { neon } from '@neondatabase/serverless'
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/neon-http'
+import { hashScryptPassword } from '../utils/password'
 import * as schema from './schema'
 
 const DEFAULT_TAGS = [
@@ -84,12 +84,6 @@ const SAMPLE_BLOGS = [
   },
 ] as const
 
-function hashSeedPassword(password: string): string {
-  const salt = randomBytes(16).toString('hex')
-  const derived = scryptSync(password, salt, 64).toString('hex')
-  return `scrypt:${salt}:${derived}`
-}
-
 async function seed() {
   const databaseUrl = process.env.DATABASE_URL?.trim()
   if (!databaseUrl) {
@@ -99,8 +93,50 @@ async function seed() {
 
   const sql = neon(databaseUrl)
   const db = drizzle(sql, { schema })
+  const now = new Date()
 
-  // Ensure default editorial author exists for seeded posts.
+  // Ensure initial Super Admin from environment variables exists and holds full privileges.
+  const superAdminEmail = process.env.SUPER_ADMIN_EMAIL?.trim().toLowerCase() ?? ''
+  const superAdminPassword = process.env.SUPER_ADMIN_PASSWORD ?? ''
+  const superAdminName = process.env.SUPER_ADMIN_NAME?.trim() || 'BlogPress Super Admin'
+
+  if (superAdminEmail && superAdminPassword) {
+    const [existingSuperAdmin] = await db
+      .select()
+      .from(schema.users)
+      .where(eq(schema.users.email, superAdminEmail))
+
+    if (!existingSuperAdmin) {
+      await db.insert(schema.users).values({
+        email: superAdminEmail,
+        passwordHash: hashScryptPassword(superAdminPassword),
+        displayName: superAdminName,
+        role: 'super_admin',
+        approvalStatus: 'approved',
+        isVerified: true,
+        reviewedAt: now,
+      })
+      console.log(`Super Admin seeded: ${superAdminEmail}`)
+    } else {
+      // Preserve existing passwordHash while guaranteeing privilege and verification flags.
+      await db
+        .update(schema.users)
+        .set({
+          role: 'super_admin',
+          approvalStatus: 'approved',
+          isVerified: true,
+          updatedAt: now,
+        })
+        .where(eq(schema.users.id, existingSuperAdmin.id))
+      console.log(`Super Admin ensured: ${superAdminEmail}`)
+    }
+  } else {
+    console.warn(
+      'Skipping Super Admin seed: set both SUPER_ADMIN_EMAIL and SUPER_ADMIN_PASSWORD in .env.',
+    )
+  }
+
+  // Ensure default editorial author exists for seeded sample posts.
   const editorEmail = 'editor@blogpress.com'
   let [editor] = await db.select().from(schema.users).where(eq(schema.users.email, editorEmail))
 
@@ -109,12 +145,48 @@ async function seed() {
       .insert(schema.users)
       .values({
         email: editorEmail,
-        passwordHash: hashSeedPassword('BlogPressDemo!2026'),
+        passwordHash: hashScryptPassword('BlogPressDemo!2026'),
         displayName: 'BlogPress Editorial',
+        role: 'author',
+        approvalStatus: 'approved',
+        isVerified: true,
+        reviewedAt: now,
       })
       .returning()
     editor = inserted[0]!
+  } else {
+    // Ensure pre-migration editorial account carries verified author status.
+    const [updatedEditor] = await db
+      .update(schema.users)
+      .set({
+        role: 'author',
+        approvalStatus: 'approved',
+        isVerified: true,
+        updatedAt: now,
+      })
+      .where(eq(schema.users.id, editor.id))
+      .returning()
+    if (updatedEditor) {
+      editor = updatedEditor
+    }
   }
+
+  // Backfill pre-migration editorial posts so legacy author dispatches display as Verified.
+  await db
+    .update(schema.blogs)
+    .set({
+      isVerified: true,
+      verifiedAt: now,
+      publishedAt: now,
+      publishedBy: editor.id,
+    })
+    .where(
+      and(
+        eq(schema.blogs.authorId, editor.id),
+        eq(schema.blogs.source, 'author'),
+        eq(schema.blogs.isVerified, false),
+      ),
+    )
 
   // Upsert default tags idempotently.
   const tagMap = new Map<string, string>()
@@ -148,6 +220,12 @@ async function seed() {
         content: item.content,
         imageUrl: item.imageUrl,
         authorId: editor.id,
+        status: 'published',
+        source: 'author',
+        isVerified: true,
+        verifiedAt: now,
+        publishedAt: now,
+        publishedBy: editor.id,
       })
       .returning()
 

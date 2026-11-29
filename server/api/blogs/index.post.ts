@@ -1,10 +1,14 @@
-/** Creates a new blog post authored by the currently authenticated user. */
+/**
+ * Creates a new draft blog post authored by the currently authenticated user.
+ * Author and Super Admin posts start verified and remain drafts until published.
+ */
 import { getDb, schema } from '../../db'
+import { requireAuth } from '../../utils/auth'
 import { fetchActiveBlogById, syncBlogTags } from '../../utils/blogs'
 import { createBlogSchema } from '~~/shared/validation/blog'
 
 export default defineEventHandler(async (event) => {
-  const session = await requireUserSession(event)
+  const user = await requireAuth(event)
   const body = await readBody(event)
   const parsed = createBlogSchema.safeParse(body)
 
@@ -16,6 +20,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const db = getDb()
+  const now = new Date()
 
   const [inserted] = await db
     .insert(schema.blogs)
@@ -24,7 +29,13 @@ export default defineEventHandler(async (event) => {
       description: parsed.data.description,
       content: parsed.data.content,
       imageUrl: parsed.data.image,
-      authorId: session.user.id,
+      authorId: user.id,
+      status: 'draft',
+      source: 'author',
+      isVerified: true,
+      verifiedAt: now,
+      publishedAt: null,
+      publishedBy: null,
     })
     .returning({ id: schema.blogs.id })
 
