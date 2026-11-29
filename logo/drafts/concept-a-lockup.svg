@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 256" width="920" height="256" role="img" aria-labelledby="title">
+  <title id="title">Blogpress — Concept A Lockup (Exploration)</title>
+  <g id="symbol" transform="translate(24, 32) scale(0.75)">
+    <path fill="#171717" fill-rule="evenodd" d="M 38 28 H 144 A 54 54 0 0 1 144 136 H 86 V 192 H 136 V 228 H 38 Z M 86 60 H 140 A 22 22 0 0 1 140 104 H 86 Z"/>
+    <circle cx="184" cy="194" r="34" fill="#171717"/>
+  </g>
+  <g id="wordmark">
+    <text x="256" y="138" font-family="Newsreader, 'Noto Serif', 'Liberation Serif', Georgia, serif" font-size="96" font-weight="500" letter-spacing="-2.5" fill="#171717">Blogpress</text>
+    <text x="260" y="182" font-family="'IBM Plex Mono', 'Liberation Mono', monospace" font-size="22" font-weight="500" letter-spacing="5" fill="#5C5A55">WALL MAGAZINE</text>
+  </g>
+</svg>

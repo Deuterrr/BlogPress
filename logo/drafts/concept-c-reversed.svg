@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">Blogpress — Concept C: Colophon B (Reversed)</title>
+  <g id="symbol">
+    <path fill="#FAF8F4" fill-rule="evenodd" d="M 44 26 H 138 C 167 26, 190 43, 190 65 C 190 85, 174 102, 156 102 V 108 C 182 108, 208 128, 208 152 C 208 178, 179 196, 144 196 H 44 V 180 L 64 170 V 52 L 44 42 Z M 102 44 H 136 A 26 26 0 0 1 136 96 H 102 Z M 102 114 H 144 A 34 32 0 0 1 144 178 H 102 Z"/>
+    <rect x="44" y="212" width="166" height="18" fill="#B5925B"/>
+  </g>
+</svg>
