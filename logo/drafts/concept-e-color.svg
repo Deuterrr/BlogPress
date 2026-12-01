@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
-  <title id="title">Blogpress — Concept E: Folio Crest (Color)</title>
-  <g id="symbol">
-    <path fill="#1B324B" fill-rule="evenodd" d="M 28 48 C 58 44, 88 52, 108 74 V 218 C 88 198, 58 190, 28 194 Z M 50 70 C 66 69, 80 74, 88 86 V 186 C 78 176, 64 172, 50 173 Z"/>
-    <path fill="#1B324B" fill-rule="evenodd" d="M 228 48 C 198 44, 168 52, 148 74 V 218 C 168 198, 198 190, 228 194 Z M 206 70 C 190 69, 176 74, 168 86 V 186 C 178 176, 192 172, 206 173 Z"/>
-    <path fill="#B5925B" d="M 128 24 L 142 38 L 128 52 L 114 38 Z"/>
-    <rect x="122" y="68" width="12" height="158" fill="#B5925B"/>
-  </g>
-</svg>

@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
-  <title id="title">Blogpress — Concept F: Pilcrow Press (Black)</title>
-  <g id="symbol">
-    <path fill="#171717" d="M 36 30 H 86 V 226 H 36 V 216 Q 54 216, 54 198 V 58 Q 54 40, 36 40 Z"/>
-    <rect x="102" y="30" width="16" height="196" fill="#171717"/>
-    <path fill="#171717" fill-rule="evenodd" d="M 118 30 H 156 C 192 30, 214 54, 214 90 C 214 126, 192 150, 156 150 H 118 Z M 118 46 H 154 C 172 46, 182 63, 182 90 C 182 117, 172 134, 154 134 H 118 Z"/>
-  </g>
-</svg>

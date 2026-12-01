@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 256" width="1040" height="256" role="img" aria-labelledby="title">
+  <title id="title">BlogPress — A2 Slim + Sans SemiBold (Black)</title>
+  <g id="symbol-b" transform="translate(6.4, 32.42) scale(0.735)">
+    <rect x="53" y="28" width="36" height="200" fill="#171717"/>
+    <path d="M 101 28 H 148 A 45 45 0 0 1 148 118 H 101 Z M 121 50 H 146 A 23 23 0 0 1 146 96 H 121 Z" fill-rule="evenodd" fill="#171717"/>
+    <path d="M 101 132 H 155 A 48 48 0 0 1 155 228 H 101 Z" fill="#171717"/>
+  </g>
+  <g id="wordmark-rest">
+    <text x="166" y="200" font-family="'Adwaita Sans', 'Plus Jakarta Sans', 'Inter', sans-serif" font-size="194" font-weight="600" letter-spacing="-4.0" fill="#171717">logPress</text>
+  </g>
+</svg>
