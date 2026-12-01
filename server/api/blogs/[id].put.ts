@@ -1,11 +1,12 @@
 /** Updates an active blog post after verifying server-side author ownership. */
 import { and, eq } from 'drizzle-orm'
 import { ACTIVE_BLOG_FILTER, getDb, schema } from '../../db'
+import { requireAuth } from '../../utils/auth'
 import { fetchActiveBlogById, syncBlogTags } from '../../utils/blogs'
 import { updateBlogSchema, uuidParamSchema } from '~~/shared/validation/blog'
 
 export default defineEventHandler(async (event) => {
-  const session = await requireUserSession(event)
+  const user = await requireAuth(event)
   const parsedId = uuidParamSchema.safeParse(getRouterParam(event, 'id'))
 
   if (!parsedId.success) {
@@ -32,8 +33,8 @@ export default defineEventHandler(async (event) => {
     columns: { id: true, authorId: true },
   })
 
-  // SECURITY: Enforce author ownership on the server before mutating content.
-  if (!existing || existing.authorId !== session.user.id) {
+  // SECURITY: Enforce author ownership or Super Admin privilege before mutating content.
+  if (!existing || (existing.authorId !== user.id && user.role !== 'super_admin')) {
     throw createError({
       statusCode: 403,
       statusMessage: 'You are not authorized to edit this blog post.',

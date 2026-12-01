@@ -22,6 +22,7 @@ export const SITE_NAV_ITEMS: readonly NavItem[] = [
   { label: 'Home', to: '/' },
   { label: 'Search', to: '/search' },
   { label: 'Archive', to: '/blogs' },
+  { label: 'Submit', to: '/submit' },
   { label: 'About', to: '/about' },
 ]
 

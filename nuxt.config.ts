@@ -10,7 +10,6 @@ export default defineNuxtConfig({
 
   modules: [
     '@nuxt/eslint',
-    'nuxt-auth-utils',
   ],
 
   css: ['~/assets/css/main.css'],
@@ -50,12 +49,20 @@ export default defineNuxtConfig({
   },
 
   // SECURITY: All credentials remain server-only; never expose DB URIs,
-  // session secrets, or media keys under runtimeConfig.public.
+  // JWT/session secrets, or mail/media keys under runtimeConfig.public.
   runtimeConfig: {
     databaseUrl: process.env.DATABASE_URL ?? '',
+    jwtSecret: process.env.JWT_SECRET ?? '',
+    superAdminEmail: process.env.SUPER_ADMIN_EMAIL ?? '',
+    superAdminPassword: process.env.SUPER_ADMIN_PASSWORD ?? '',
+    superAdminName: process.env.SUPER_ADMIN_NAME ?? 'BlogPress Super Admin',
+    resendApiKey: process.env.RESEND_API_KEY ?? '',
+    resendFromEmail: process.env.RESEND_FROM_EMAIL ?? 'BlogPress <onboarding@resend.dev>',
     cloudinaryCloudName: process.env.CLOUDINARY_CLOUD_NAME ?? '',
     cloudinaryApiKey: process.env.CLOUDINARY_API_KEY ?? '',
     cloudinaryApiSecret: process.env.CLOUDINARY_API_SECRET ?? '',
-    public: {},
+    public: {
+      appUrl: process.env.APP_URL ?? 'http://localhost:3000',
+    },
   },
 })

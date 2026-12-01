@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Long-form dispatch reading view with optimal line measure, authority metadata
- * bar, clickable tag search links, and hairline-divided related dispatches.
+ * bar, clickable tag search links, and owner/Super Admin draft preview controls.
  */
 import type { BlogDto } from '~~/shared/types/blog'
 import {
@@ -14,13 +14,15 @@ import { pageContainer, readingContainer } from '~/utils/layout'
 
 const route = useRoute()
 const router = useRouter()
-const { user } = useUserSession()
+const { user, isSuperAdmin } = useAuth()
+const requestFetch = useRequestFetch()
 
 const blogId = computed(() => String(route.params.id ?? ''))
 
-const { data: blog, status, error } = await useAsyncData<BlogDto>(
+// Use requestFetch so SSR forwards httpOnly JWT cookies when previewing drafts.
+const { data: blog, status, error, refresh } = await useAsyncData<BlogDto>(
   () => `blog-${blogId.value}`,
-  () => $fetch<BlogDto>(`/api/blogs/${blogId.value}`),
+  () => requestFetch<BlogDto>(`/api/blogs/${blogId.value}`),
 )
 
 const { blogs: allBlogs } = useBlogs('article-more-blogs')
@@ -29,12 +31,13 @@ const relatedDispatches = computed(() =>
   allBlogs.value.filter((item) => item.id !== blogId.value).slice(0, 3),
 )
 
-const isAuthor = computed(() =>
-  Boolean(user.value?.id && blog.value?.author.id === user.value.id),
+const canManage = computed(() =>
+  Boolean(isSuperAdmin.value || (user.value?.id && blog.value?.author.id === user.value.id)),
 )
 
 const isDeleting = ref(false)
-const deleteError = ref<string | null>(null)
+const isPublishing = ref(false)
+const actionError = ref<string | null>(null)
 
 const formattedDate = computed(() => formatEditorialDate(blog.value?.timestamps.postedAt))
 const readingTime = computed(() => estimateReadingTime(blog.value?.content))
@@ -47,15 +50,34 @@ const contentParagraphs = computed(() => {
   return raw.split(/\n{2,}/).map((paragraph) => paragraph.trim()).filter(Boolean)
 })
 
+async function handlePublishNow() {
+  if (!blog.value || isPublishing.value || !blog.value.isVerified) return
+  isPublishing.value = true
+  actionError.value = null
+  try {
+    await $fetch(`/api/blogs/${blog.value.id}/publish`, {
+      method: 'PATCH',
+      body: { status: 'published' },
+    })
+    await refresh()
+  } catch (err: unknown) {
+    const fetchErr = err as { data?: { statusMessage?: string }; statusMessage?: string }
+    actionError.value =
+      fetchErr.data?.statusMessage || fetchErr.statusMessage || 'Unable to publish this dispatch.'
+  } finally {
+    isPublishing.value = false
+  }
+}
+
 async function handleDelete() {
   if (!blog.value || isDeleting.value) return
   isDeleting.value = true
-  deleteError.value = null
+  actionError.value = null
   try {
     await $fetch(`/api/blogs/${blog.value.id}`, { method: 'DELETE' })
     await router.push('/blogs')
   } catch {
-    deleteError.value = 'Unable to delete this dispatch. Please try again.'
+    actionError.value = 'Unable to delete this dispatch. Please try again.'
   } finally {
     isDeleting.value = false
   }
@@ -101,7 +123,7 @@ async function handleDelete() {
           This article could not be found.
         </h1>
         <p class="font-sans text-[0.95rem] text-(--ink-muted) max-w-md">
-          The dispatch may have been archived or the link is no longer valid.
+          The dispatch may have been archived, unpublished, or the link is no longer valid.
         </p>
         <NuxtLink
           to="/blogs"
@@ -113,6 +135,68 @@ async function handleDelete() {
 
       <!-- Article content -->
       <article v-else class="flex flex-col gap-10">
+        <!-- Draft preview strip visible only to owner or Super Admin -->
+        <div
+          v-if="blog.status === 'draft'"
+          class="p-4 sm:p-5 bg-(--paper-soft) border border-(--rule-strong) flex flex-col gap-3"
+        >
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2 font-mono text-[0.68rem] uppercase tracking-[0.1em]">
+              <span class="px-2 py-0.5 border border-(--brass)/50 bg-(--brass)/15 text-(--brass) font-medium">
+                Draft Preview
+              </span>
+              <span
+                class="px-2 py-0.5 border"
+                :class="
+                  blog.isVerified
+                    ? 'border-(--brass)/60 text-(--brass) font-medium'
+                    : 'border-(--rule-strong) text-(--ink-faint)'
+                "
+              >
+                {{ blog.isVerified ? 'Verified' : 'Unverified' }}
+              </span>
+              <span class="text-(--brass) font-medium">
+                Source: {{ blog.source }}
+              </span>
+            </div>
+
+            <div v-if="canManage" class="flex flex-wrap items-center gap-2">
+              <NuxtLink
+                to="/post"
+                class="px-3 py-1.5 border border-(--rule-strong) bg-(--paper) font-mono text-[0.68rem] uppercase tracking-[0.1em] text-(--ink) no-underline hover:border-(--navy) transition-colors"
+              >
+                Manage in /post
+              </NuxtLink>
+              <NuxtLink
+                :to="`/post/${blog.id}/edit`"
+                class="px-3 py-1.5 border border-(--rule-strong) bg-(--paper) font-mono text-[0.68rem] uppercase tracking-[0.1em] text-(--ink) no-underline hover:border-(--navy) transition-colors"
+              >
+                Edit
+              </NuxtLink>
+              <button
+                type="button"
+                :disabled="isPublishing || !blog.isVerified"
+                class="px-3.5 py-1.5 font-mono text-[0.68rem] uppercase tracking-[0.1em] transition-colors"
+                :class="
+                  blog.isVerified
+                    ? 'bg-(--navy) text-(--paper) hover:bg-(--ink) cursor-pointer disabled:opacity-50'
+                    : 'bg-(--paper) text-(--ink-faint) border border-(--rule) cursor-not-allowed'
+                "
+                @click="handlePublishNow"
+              >
+                {{ isPublishing ? 'Publishing...' : 'Publish Now' }}
+              </button>
+            </div>
+          </div>
+
+          <p
+            v-if="!blog.isVerified"
+            class="font-sans text-xs text-(--ink-muted)"
+          >
+            This viewer submission is awaiting email confirmation before it can be published on the public board.
+          </p>
+        </div>
+
         <header class="flex flex-col gap-6">
           <div v-if="blog.tags.length > 0" class="flex flex-wrap items-center gap-2.5">
             <NuxtLink
@@ -152,6 +236,7 @@ async function handleDelete() {
                 />
                 {{ authorLabel }}
               </span>
+              <span v-if="blog.author.organizationName">· {{ blog.author.organizationName }}</span>
               <span v-if="formattedDate" aria-hidden="true">·</span>
               <span v-if="formattedDate">{{ formattedDate }}</span>
               <span aria-hidden="true">·</span>
@@ -159,7 +244,7 @@ async function handleDelete() {
             </div>
 
             <button
-              v-if="isAuthor"
+              v-if="canManage"
               type="button"
               :disabled="isDeleting"
               class="px-3.5 py-1.5 border border-(--crimson) text-(--crimson) font-mono text-[0.68rem] uppercase tracking-[0.1em] cursor-pointer hover:bg-(--crimson) hover:text-(--paper) transition-colors disabled:opacity-50"
@@ -169,8 +254,8 @@ async function handleDelete() {
             </button>
           </div>
 
-          <p v-if="deleteError" class="font-sans text-sm text-(--crimson)">
-            {{ deleteError }}
+          <p v-if="actionError" class="font-sans text-sm text-(--crimson)">
+            {{ actionError }}
           </p>
         </header>
 

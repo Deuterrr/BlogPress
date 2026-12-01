@@ -3,7 +3,7 @@
  * Lazily initializes Drizzle over Neon HTTP so builds succeed without .env.
  */
 import { neon } from '@neondatabase/serverless'
-import { isNull } from 'drizzle-orm'
+import { and, eq, isNull } from 'drizzle-orm'
 import { drizzle, type NeonHttpDatabase } from 'drizzle-orm/neon-http'
 import * as schema from './schema'
 
@@ -12,6 +12,13 @@ export type BlogPressDb = NeonHttpDatabase<typeof schema>
 // Soft-deleted posts stay in Neon for audit/recovery but must never surface
 // in public feeds, single-post routes, or search queries.
 export const ACTIVE_BLOG_FILTER = isNull(schema.blogs.deletedAt)
+
+// Public feeds and search must exclude both soft-deleted records and
+// unpublished drafts (including unverified viewer submissions).
+export const PUBLIC_BLOG_FILTER = and(
+  isNull(schema.blogs.deletedAt),
+  eq(schema.blogs.status, 'published'),
+)
 
 let cachedDb: BlogPressDb | null = null
 let cachedUrl = ''

@@ -1,5 +1,7 @@
-/** Clears the encrypted HTTP-only session cookie for the current user. */
+/** Clears the httpOnly JWT authentication cookie for the current user. */
+import { clearAuthCookie } from '../../utils/auth'
+
 export default defineEventHandler(async (event) => {
-  await clearUserSession(event)
+  clearAuthCookie(event)
   return { ok: true }
 })
