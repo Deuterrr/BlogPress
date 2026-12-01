@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Multi-step Offscript-style author application flow:
+ * Multi-step author application flow styled in Warm Broadsheet typography and paper palette:
  * Email (strict President University domain filter) -> Author details -> Password -> Done.
  */
 import { z } from 'zod'
@@ -163,10 +163,13 @@ onMounted(() => {
   >
     <!-- Step 1: President University Email Check -->
     <div v-if="step === 'email'" key="email" class="flex flex-col">
-      <h1 class="font-sans text-[1.35rem] font-semibold tracking-[-0.02em] text-[#171717]">
+      <span class="font-mono text-[0.64rem] uppercase tracking-[0.16em] text-(--ink-faint)">
+        Author Application · Step 1 of 3
+      </span>
+      <h1 class="mt-1.5 font-serif text-[2rem] font-normal leading-[1.12] tracking-[-0.02em] text-(--ink)">
         Apply as Author
       </h1>
-      <p class="mt-1 font-sans text-sm text-neutral-500">
+      <p class="mt-1.5 font-sans text-sm text-(--ink-muted)">
         Restricted to @student.president.ac.id &amp; @president.ac.id
       </p>
 
@@ -176,7 +179,7 @@ onMounted(() => {
           :class="
             liveDomainError
               ? 'border-(--crimson)'
-              : 'border-neutral-200 hover:border-neutral-300 focus-within:border-[#171717]'
+              : 'border-(--rule-strong) hover:border-(--navy)/60 focus-within:border-(--navy)'
           "
         >
           <input
@@ -188,13 +191,13 @@ onMounted(() => {
             aria-label="President University Email"
             required
             placeholder="name@student.president.ac.id"
-            class="w-full bg-transparent font-sans text-sm text-[#171717] placeholder:text-neutral-400 focus:outline-none"
+            class="w-full bg-transparent font-sans text-sm text-(--ink) placeholder:text-(--ink-faint) focus:outline-none"
           >
           <button
             type="submit"
             :disabled="Boolean(liveDomainError)"
             aria-label="Continue to details"
-            class="ml-2 inline-flex items-center justify-center w-8 h-8 rounded-md text-neutral-500 hover:text-[#171717] hover:bg-neutral-100 transition-colors cursor-pointer shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
+            class="ml-2 inline-flex items-center justify-center w-8 h-8 rounded-md text-(--ink-muted) hover:text-(--navy) hover:bg-(--paper-soft) transition-colors cursor-pointer shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -224,21 +227,21 @@ onMounted(() => {
       </form>
 
       <div class="flex items-center gap-3 my-5">
-        <span class="h-px flex-1 bg-neutral-200" />
-        <span class="font-sans text-xs text-neutral-400">or</span>
-        <span class="h-px flex-1 bg-neutral-200" />
+        <span class="h-px flex-1 bg-(--rule)" />
+        <span class="font-mono text-[0.65rem] uppercase tracking-[0.12em] text-(--ink-faint)">or</span>
+        <span class="h-px flex-1 bg-(--rule)" />
       </div>
 
       <NuxtLink
         to="/login"
-        class="w-full h-11 rounded-lg border border-neutral-200 hover:border-[#171717] bg-white text-[#171717] font-sans text-sm font-medium flex items-center justify-center no-underline transition-colors"
+        class="w-full h-11 rounded-lg border border-(--rule-strong) hover:border-(--navy) bg-(--paper-soft) text-(--ink) font-sans text-sm font-medium flex items-center justify-center no-underline transition-colors"
       >
         Sign in instead
       </NuxtLink>
 
-      <p class="mt-5 text-center font-sans text-[0.72rem] text-neutral-400">
+      <p class="mt-5 text-center font-sans text-[0.74rem] text-(--ink-faint)">
         By continuing, you agree to our
-        <NuxtLink to="/legal" class="underline underline-offset-2 text-neutral-500 hover:text-[#171717]">
+        <NuxtLink to="/legal" class="underline underline-offset-2 text-(--ink-muted) hover:text-(--navy)">
           Terms of service
         </NuxtLink>
       </p>
@@ -246,14 +249,17 @@ onMounted(() => {
 
     <!-- Step 2: Author Profile, Organization & Reason -->
     <div v-else-if="step === 'details'" key="details" class="flex flex-col">
-      <h1 class="font-sans text-[1.35rem] font-semibold tracking-[-0.02em] text-[#171717]">
+      <span class="font-mono text-[0.64rem] uppercase tracking-[0.16em] text-(--ink-faint)">
+        Step 2 of 3
+      </span>
+      <h1 class="mt-1.5 font-serif text-[2rem] font-normal leading-[1.12] tracking-[-0.02em] text-(--ink)">
         Author details
       </h1>
-      <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 font-sans text-sm text-neutral-500">
+      <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 font-sans text-sm text-(--ink-muted)">
         <span class="truncate max-w-[260px]">{{ normalizedEmail }}</span>
         <button
           type="button"
-          class="text-[#171717] font-medium hover:underline underline-offset-4 cursor-pointer shrink-0"
+          class="font-mono text-[0.68rem] uppercase tracking-[0.08em] text-(--navy) hover:text-(--ink) underline underline-offset-4 cursor-pointer shrink-0"
           @click="backToEmailStep"
         >
           Change
@@ -272,7 +278,7 @@ onMounted(() => {
           minlength="2"
           maxlength="80"
           placeholder="Full name"
-          class="w-full h-11 px-3.5 rounded-lg border border-neutral-200 hover:border-neutral-300 focus:border-[#171717] bg-white font-sans text-sm text-[#171717] placeholder:text-neutral-400 focus:outline-none transition-colors"
+          class="w-full h-11 px-3.5 rounded-lg border border-(--rule-strong) hover:border-(--navy)/60 focus:border-(--navy) bg-white font-sans text-sm text-(--ink) placeholder:text-(--ink-faint) focus:outline-none transition-colors"
         >
 
         <div class="grid grid-cols-3 gap-2">
@@ -281,11 +287,11 @@ onMounted(() => {
             :key="opt.value"
             type="button"
             :aria-pressed="authorCategory === opt.value"
-            class="h-10 rounded-lg border font-sans text-xs font-medium cursor-pointer transition-colors"
+            class="h-10 rounded-lg border font-mono text-[0.68rem] uppercase tracking-[0.08em] cursor-pointer transition-colors"
             :class="
               authorCategory === opt.value
-                ? 'bg-[#171717] text-white border-[#171717]'
-                : 'bg-white text-neutral-600 border-neutral-200 hover:border-[#171717] hover:text-[#171717]'
+                ? 'bg-(--navy) text-(--paper) border-(--navy)'
+                : 'bg-(--paper-soft) text-(--ink-muted) border-(--rule-strong) hover:border-(--navy) hover:text-(--ink)'
             "
             @click="authorCategory = opt.value"
           >
@@ -302,7 +308,7 @@ onMounted(() => {
           minlength="2"
           maxlength="120"
           placeholder="Organization / Study program"
-          class="w-full h-11 px-3.5 rounded-lg border border-neutral-200 hover:border-neutral-300 focus:border-[#171717] bg-white font-sans text-sm text-[#171717] placeholder:text-neutral-400 focus:outline-none transition-colors"
+          class="w-full h-11 px-3.5 rounded-lg border border-(--rule-strong) hover:border-(--navy)/60 focus:border-(--navy) bg-white font-sans text-sm text-(--ink) placeholder:text-(--ink-faint) focus:outline-none transition-colors"
         >
 
         <div class="flex flex-col gap-1">
@@ -315,9 +321,9 @@ onMounted(() => {
             minlength="10"
             maxlength="1000"
             placeholder="Reason you want to post (min. 10 characters)"
-            class="w-full px-3.5 py-2.5 rounded-lg border border-neutral-200 hover:border-neutral-300 focus:border-[#171717] bg-white font-sans text-sm text-[#171717] placeholder:text-neutral-400 focus:outline-none transition-colors"
+            class="w-full px-3.5 py-2.5 rounded-lg border border-(--rule-strong) hover:border-(--navy)/60 focus:border-(--navy) bg-white font-sans text-sm text-(--ink) placeholder:text-(--ink-faint) focus:outline-none transition-colors"
           />
-          <span class="self-end font-mono tabular-nums text-[0.65rem] text-neutral-400">
+          <span class="self-end font-mono tabular-nums text-[0.65rem] text-(--ink-faint)">
             {{ reasonLength }} / 1000
           </span>
         </div>
@@ -332,7 +338,7 @@ onMounted(() => {
 
         <button
           type="submit"
-          class="mt-1 w-full h-11 rounded-lg bg-[#171717] text-white font-sans text-sm font-medium cursor-pointer hover:bg-(--navy) transition-colors"
+          class="mt-1 w-full h-11 rounded-lg bg-(--navy) text-(--paper) font-sans text-sm font-medium cursor-pointer hover:bg-(--ink) transition-colors"
         >
           Continue
         </button>
@@ -341,14 +347,17 @@ onMounted(() => {
 
     <!-- Step 3: Password Setup -->
     <div v-else-if="step === 'password'" key="password" class="flex flex-col">
-      <h1 class="font-sans text-[1.35rem] font-semibold tracking-[-0.02em] text-[#171717]">
+      <span class="font-mono text-[0.64rem] uppercase tracking-[0.16em] text-(--ink-faint)">
+        Step 3 of 3
+      </span>
+      <h1 class="mt-1.5 font-serif text-[2rem] font-normal leading-[1.12] tracking-[-0.02em] text-(--ink)">
         Create password
       </h1>
-      <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 font-sans text-sm text-neutral-500">
+      <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 font-sans text-sm text-(--ink-muted)">
         <span class="truncate max-w-[260px]">{{ displayName.trim() }} · {{ organizationName.trim() }}</span>
         <button
           type="button"
-          class="text-[#171717] font-medium hover:underline underline-offset-4 cursor-pointer shrink-0"
+          class="font-mono text-[0.68rem] uppercase tracking-[0.08em] text-(--navy) hover:text-(--ink) underline underline-offset-4 cursor-pointer shrink-0"
           @click="backToDetailsStep"
         >
           Back
@@ -356,7 +365,7 @@ onMounted(() => {
       </div>
 
       <form class="mt-6 flex flex-col gap-3" @submit.prevent="handleSubmit">
-        <div class="flex items-center border border-[#171717] rounded-lg h-12 px-3.5 bg-white">
+        <div class="flex items-center border border-(--navy) rounded-lg h-12 px-3.5 bg-white">
           <input
             id="reg-password"
             ref="passwordInputRef"
@@ -368,12 +377,12 @@ onMounted(() => {
             minlength="8"
             maxlength="128"
             placeholder="Password (min. 8 characters)"
-            class="w-full bg-transparent font-sans text-sm text-[#171717] placeholder:text-neutral-400 focus:outline-none"
+            class="w-full bg-transparent font-sans text-sm text-(--ink) placeholder:text-(--ink-faint) focus:outline-none"
           >
           <button
             type="button"
             :aria-label="showPassword ? 'Hide password' : 'Show password'"
-            class="ml-1.5 px-2 h-7 font-mono text-[0.65rem] uppercase tracking-[0.08em] text-neutral-500 hover:text-[#171717] cursor-pointer shrink-0"
+            class="ml-1.5 px-2 h-7 font-mono text-[0.65rem] uppercase tracking-[0.08em] text-(--ink-muted) hover:text-(--navy) cursor-pointer shrink-0"
             @click="showPassword = !showPassword"
           >
             {{ showPassword ? 'Hide' : 'Show' }}
@@ -382,7 +391,7 @@ onMounted(() => {
             type="submit"
             :disabled="isLoading"
             aria-label="Submit application"
-            class="ml-1 inline-flex items-center justify-center w-8 h-8 rounded-md text-[#171717] hover:bg-neutral-100 transition-colors cursor-pointer shrink-0 disabled:opacity-40"
+            class="ml-1 inline-flex items-center justify-center w-8 h-8 rounded-md text-(--navy) hover:bg-(--paper-soft) transition-colors cursor-pointer shrink-0 disabled:opacity-40"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -413,7 +422,7 @@ onMounted(() => {
         <button
           type="submit"
           :disabled="isLoading"
-          class="mt-2 w-full h-11 rounded-lg bg-[#171717] text-white font-sans text-sm font-medium cursor-pointer hover:bg-(--navy) transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          class="mt-2 w-full h-11 rounded-lg bg-(--navy) text-(--paper) font-sans text-sm font-medium cursor-pointer hover:bg-(--ink) transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {{ isLoading ? 'Submitting...' : 'Submit application' }}
         </button>
@@ -422,28 +431,31 @@ onMounted(() => {
 
     <!-- Step 4: Pending Super Admin Approval -->
     <div v-else key="done" class="flex flex-col">
-      <div class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-[#171717] text-white text-sm font-medium mb-4">
+      <div class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-(--navy) text-(--paper) text-sm font-medium mb-4">
         ✓
       </div>
-      <h1 class="font-sans text-[1.35rem] font-semibold tracking-[-0.02em] text-[#171717]">
+      <span class="font-mono text-[0.64rem] uppercase tracking-[0.16em] text-(--ink-faint)">
+        Pending Review
+      </span>
+      <h1 class="mt-1 font-serif text-[2rem] font-normal leading-[1.12] tracking-[-0.02em] text-(--ink)">
         Application submitted
       </h1>
-      <p class="mt-2 font-sans text-sm leading-relaxed text-neutral-500">
+      <p class="mt-2 font-sans text-sm leading-relaxed text-(--ink-muted)">
         {{ submittedData?.message }}
       </p>
 
-      <div class="mt-5 pt-4 border-t border-neutral-200 flex flex-col gap-1.5 font-sans text-xs text-neutral-500">
+      <div class="mt-5 p-4 rounded-lg bg-(--paper-soft) border border-(--rule) flex flex-col gap-1.5 font-sans text-xs text-(--ink-muted)">
         <div>
-          Email: <span class="font-medium text-[#171717]">{{ submittedData?.email }}</span>
+          Email: <span class="font-mono text-(--ink)">{{ submittedData?.email }}</span>
         </div>
         <div>
-          Organization: <span class="font-medium text-[#171717]">{{ submittedData?.organizationName }}</span>
+          Organization: <span class="font-medium text-(--ink)">{{ submittedData?.organizationName }}</span>
         </div>
       </div>
 
       <NuxtLink
         to="/login"
-        class="mt-6 w-full h-11 rounded-lg bg-[#171717] text-white font-sans text-sm font-medium flex items-center justify-center no-underline hover:bg-(--navy) transition-colors"
+        class="mt-6 w-full h-11 rounded-lg bg-(--navy) text-(--paper) font-sans text-sm font-medium flex items-center justify-center no-underline hover:bg-(--ink) transition-colors"
       >
         Back to sign in
       </NuxtLink>

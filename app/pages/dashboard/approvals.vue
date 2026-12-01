@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Super Admin author registration review queue.
+ * Super Admin author registration review queue rendered as transparent list rows.
  * Approving an application automatically grants verified author status.
  */
 import type { ApprovalStatus, AuthorApplicationDto } from '~~/shared/types/blog'
@@ -61,16 +61,19 @@ async function reviewApplication(app: AuthorApplicationDto, action: 'approve' | 
 
 <template>
   <div class="flex flex-col gap-6">
-    <div>
+    <div class="flex flex-col gap-1">
+      <span class="font-mono text-[0.64rem] uppercase tracking-[0.18em] font-medium text-(--brass)">
+        Administration
+      </span>
       <h1 class="font-serif text-[2rem] leading-tight text-(--ink)">
         Author Approvals
       </h1>
-      <p class="mt-1 font-sans text-sm text-(--ink-muted)">
+      <p class="font-sans text-sm text-(--ink-muted)">
         Review President University applicants. Approved authors receive Verified status immediately.
       </p>
     </div>
 
-    <div class="p-3 bg-(--paper-elevated) border border-(--rule) rounded-xl flex flex-wrap items-center gap-1.5 w-fit">
+    <div class="p-3 bg-(--paper-soft) border border-(--rule) rounded-xl flex flex-wrap items-center gap-1.5 w-fit max-w-full">
       <button
         v-for="tab in (['pending', 'approved', 'rejected', 'all'] as const)"
         :key="tab"
@@ -90,7 +93,7 @@ async function reviewApplication(app: AuthorApplicationDto, action: 'approve' | 
     <div
       v-if="actionError"
       role="alert"
-      class="px-4 py-3 rounded-xl border border-(--crimson)/30 bg-(--crimson)/5 text-(--crimson) font-sans text-xs sm:text-sm"
+      class="px-4 py-3 rounded-xl border border-(--crimson)/30 bg-(--crimson)/10 text-(--crimson) font-sans text-xs sm:text-sm"
     >
       {{ actionError }}
     </div>
@@ -98,36 +101,37 @@ async function reviewApplication(app: AuthorApplicationDto, action: 'approve' | 
     <div
       v-if="actionSuccess"
       role="status"
-      class="px-4 py-3 rounded-xl border border-emerald-600/30 bg-emerald-50 text-emerald-900 font-sans text-xs sm:text-sm"
+      class="px-4 py-3 rounded-xl border border-(--brass)/60 bg-(--brass-soft)/45 text-(--ink) font-sans text-xs sm:text-sm"
     >
       {{ actionSuccess }}
     </div>
 
-    <div class="bg-(--paper-elevated) border border-(--rule) rounded-xl overflow-hidden">
-      <div v-if="pending" class="p-8 text-sm text-(--ink-muted)">
+    <!-- Transparent editorial list rows -->
+    <section class="flex flex-col">
+      <div v-if="pending" class="py-8 text-sm text-(--ink-muted)">
         Loading applications...
       </div>
 
-      <div v-else-if="applications.length === 0" class="p-10 text-center font-sans text-sm text-(--ink-muted)">
+      <div v-else-if="applications.length === 0" class="py-12 border-y border-(--rule) text-center font-sans text-sm text-(--ink-muted)">
         No {{ statusFilter === 'all' ? '' : statusFilter }} author applications found.
       </div>
 
-      <div v-else class="divide-y divide-(--rule)">
-        <article
+      <ul v-else class="border-t border-(--rule-strong) border-b border-(--rule) divide-y divide-(--rule)">
+        <li
           v-for="app in applications"
           :key="app.id"
-          class="p-5 sm:p-6 flex flex-col lg:flex-row lg:items-start justify-between gap-5"
+          class="py-5 flex flex-col lg:flex-row lg:items-start justify-between gap-5"
         >
-          <div class="flex-1 flex flex-col gap-2">
+          <div class="flex-1 flex flex-col gap-2 min-w-0">
             <div class="flex flex-wrap items-center gap-2">
               <span
                 class="px-2 py-0.5 rounded font-mono text-[0.62rem] uppercase tracking-[0.08em]"
                 :class="
                   app.approvalStatus === 'approved'
-                    ? 'bg-emerald-50 text-emerald-800 border border-emerald-600/30'
+                    ? 'bg-(--brass)/15 text-(--brass) border border-(--brass)/50 font-medium'
                     : app.approvalStatus === 'rejected'
                       ? 'bg-(--crimson)/10 text-(--crimson) border border-(--crimson)/30'
-                      : 'bg-amber-50 text-amber-800 border border-amber-500/40'
+                      : 'border border-(--brass)/60 text-(--brass) font-medium'
                 "
               >
                 {{ app.approvalStatus }}
@@ -135,32 +139,32 @@ async function reviewApplication(app: AuthorApplicationDto, action: 'approve' | 
 
               <span
                 v-if="app.authorCategory"
-                class="px-2 py-0.5 rounded border border-(--rule) font-mono text-[0.62rem] uppercase tracking-[0.08em] text-(--ink-muted)"
+                class="font-mono text-[0.62rem] uppercase tracking-[0.1em] font-medium text-(--brass)"
               >
                 {{ app.authorCategory }}
               </span>
 
               <span class="font-mono text-[0.65rem] text-(--ink-faint)">
-                Applied {{ formatEditorialDate(app.createdAt) }}
+                · Applied {{ formatEditorialDate(app.createdAt) }}
               </span>
             </div>
 
-            <div>
-              <h2 class="font-serif text-xl text-(--ink)">
+            <div class="min-w-0">
+              <h2 class="font-serif text-xl text-(--ink) break-words">
                 {{ app.displayName || app.email }}
               </h2>
-              <p class="font-mono text-xs text-(--ink-muted)">
+              <p class="font-mono text-xs text-(--ink-muted) break-all">
                 {{ app.email }}
                 <span v-if="app.organizationName"> · {{ app.organizationName }}</span>
               </p>
             </div>
 
-            <div
+            <p
               v-if="app.applicationReason"
-              class="p-3.5 rounded-lg bg-(--paper) border border-(--rule) font-sans text-xs sm:text-sm leading-relaxed text-(--ink-muted)"
+              class="pl-3.5 border-l-2 border-(--brass)/60 font-sans text-xs sm:text-sm leading-relaxed text-(--ink-muted) break-words"
             >
               {{ app.applicationReason }}
-            </div>
+            </p>
           </div>
 
           <div class="flex items-center gap-2 shrink-0">
@@ -178,14 +182,14 @@ async function reviewApplication(app: AuthorApplicationDto, action: 'approve' | 
               v-if="app.approvalStatus !== 'rejected'"
               type="button"
               :disabled="busyId === app.id"
-              class="px-4 py-2 rounded-lg border border-(--crimson)/30 text-(--crimson) font-sans text-xs font-medium cursor-pointer hover:bg-(--crimson) hover:text-white transition-colors disabled:opacity-50"
+              class="px-4 py-2 rounded-lg border border-(--crimson)/30 bg-(--paper) text-(--crimson) font-sans text-xs font-medium cursor-pointer hover:bg-(--crimson) hover:text-(--paper) transition-colors disabled:opacity-50"
               @click="reviewApplication(app, 'reject')"
             >
               {{ busyId === app.id ? 'Updating...' : 'Reject' }}
             </button>
           </div>
-        </article>
-      </div>
-    </div>
+        </li>
+      </ul>
+    </section>
   </div>
 </template>

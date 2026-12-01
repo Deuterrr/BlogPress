@@ -138,54 +138,63 @@ async function handleDelete() {
         <!-- Draft preview strip visible only to owner or Super Admin -->
         <div
           v-if="blog.status === 'draft'"
-          class="p-4 bg-(--paper-soft) border border-(--rule-strong) flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          class="p-4 sm:p-5 bg-(--paper-soft) border border-(--rule-strong) flex flex-col gap-3"
         >
-          <div class="flex flex-wrap items-center gap-2 font-mono text-[0.68rem] uppercase tracking-[0.1em]">
-            <span class="px-2 py-0.5 bg-(--ink) text-(--paper)">
-              Draft Preview
-            </span>
-            <span
-              class="px-2 py-0.5 border"
-              :class="
-                blog.isVerified
-                  ? 'border-emerald-700/40 text-emerald-800 bg-emerald-50'
-                  : 'border-amber-600/40 text-amber-900 bg-amber-50'
-              "
-            >
-              {{ blog.isVerified ? 'Verified' : 'Unverified' }}
-            </span>
-            <span class="text-(--ink-faint)">
-              Source: {{ blog.source }}
-            </span>
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2 font-mono text-[0.68rem] uppercase tracking-[0.1em]">
+              <span class="px-2 py-0.5 border border-(--brass)/50 bg-(--brass)/15 text-(--brass) font-medium">
+                Draft Preview
+              </span>
+              <span
+                class="px-2 py-0.5 border"
+                :class="
+                  blog.isVerified
+                    ? 'border-(--brass)/60 text-(--brass) font-medium'
+                    : 'border-(--rule-strong) text-(--ink-faint)'
+                "
+              >
+                {{ blog.isVerified ? 'Verified' : 'Unverified' }}
+              </span>
+              <span class="text-(--brass) font-medium">
+                Source: {{ blog.source }}
+              </span>
+            </div>
+
+            <div v-if="canManage" class="flex flex-wrap items-center gap-2">
+              <NuxtLink
+                to="/post"
+                class="px-3 py-1.5 border border-(--rule-strong) bg-(--paper) font-mono text-[0.68rem] uppercase tracking-[0.1em] text-(--ink) no-underline hover:border-(--navy) transition-colors"
+              >
+                Manage in /post
+              </NuxtLink>
+              <NuxtLink
+                :to="`/post/${blog.id}/edit`"
+                class="px-3 py-1.5 border border-(--rule-strong) bg-(--paper) font-mono text-[0.68rem] uppercase tracking-[0.1em] text-(--ink) no-underline hover:border-(--navy) transition-colors"
+              >
+                Edit
+              </NuxtLink>
+              <button
+                type="button"
+                :disabled="isPublishing || !blog.isVerified"
+                class="px-3.5 py-1.5 font-mono text-[0.68rem] uppercase tracking-[0.1em] transition-colors"
+                :class="
+                  blog.isVerified
+                    ? 'bg-(--navy) text-(--paper) hover:bg-(--ink) cursor-pointer disabled:opacity-50'
+                    : 'bg-(--paper) text-(--ink-faint) border border-(--rule) cursor-not-allowed'
+                "
+                @click="handlePublishNow"
+              >
+                {{ isPublishing ? 'Publishing...' : 'Publish Now' }}
+              </button>
+            </div>
           </div>
 
-          <div v-if="canManage" class="flex flex-wrap items-center gap-2">
-            <NuxtLink
-              to="/post"
-              class="px-3 py-1.5 border border-(--rule-strong) bg-white font-mono text-[0.68rem] uppercase tracking-[0.1em] text-(--ink) no-underline hover:border-(--navy)"
-            >
-              Manage in /post
-            </NuxtLink>
-            <NuxtLink
-              :to="`/post/${blog.id}/edit`"
-              class="px-3 py-1.5 border border-(--rule-strong) bg-white font-mono text-[0.68rem] uppercase tracking-[0.1em] text-(--ink) no-underline hover:border-(--navy)"
-            >
-              Edit
-            </NuxtLink>
-            <button
-              type="button"
-              :disabled="isPublishing || !blog.isVerified"
-              class="px-3.5 py-1.5 font-mono text-[0.68rem] uppercase tracking-[0.1em] transition-colors"
-              :class="
-                blog.isVerified
-                  ? 'bg-(--navy) text-(--paper) hover:bg-(--ink) cursor-pointer disabled:opacity-50'
-                  : 'bg-(--paper) text-(--ink-faint) border border-(--rule) cursor-not-allowed'
-              "
-              @click="handlePublishNow"
-            >
-              {{ isPublishing ? 'Publishing...' : 'Publish Now' }}
-            </button>
-          </div>
+          <p
+            v-if="!blog.isVerified"
+            class="font-sans text-xs text-(--ink-muted)"
+          >
+            This viewer submission is awaiting email confirmation before it can be published on the public board.
+          </p>
         </div>
 
         <header class="flex flex-col gap-6">
