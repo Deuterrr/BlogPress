@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /**
- * Super Admin user directory listing all registered Super Admin and Author accounts.
+ * Super Admin user directory rendered as backgroundless editorial list rows
+ * listing all registered Super Admin and Author accounts.
  */
 import type { AuthorApplicationDto } from '~~/shared/types/blog'
 import { formatEditorialDate } from '~/utils/editorial'
@@ -21,103 +22,80 @@ const { data: users, pending } = await useAsyncData<AuthorApplicationDto[]>(
 
 <template>
   <div class="flex flex-col gap-6">
-    <div>
+    <div class="flex flex-col gap-1">
+      <span class="font-mono text-[0.64rem] uppercase tracking-[0.18em] font-medium text-(--brass)">
+        Administration
+      </span>
       <h1 class="font-serif text-[2rem] leading-tight text-(--ink)">
         Users Directory
       </h1>
-      <p class="mt-1 font-sans text-sm text-(--ink-muted)">
+      <p class="font-sans text-sm text-(--ink-muted)">
         All Super Admin and Author accounts registered in BlogPress.
       </p>
     </div>
 
-    <div class="bg-(--paper-elevated) border border-(--rule) rounded-xl overflow-hidden">
-      <div v-if="pending" class="p-8 text-sm text-(--ink-muted)">
+    <!-- Transparent editorial list rows -->
+    <section class="flex flex-col">
+      <div v-if="pending" class="py-8 text-sm text-(--ink-muted)">
         Loading users...
       </div>
 
-      <div v-else-if="users.length === 0" class="p-10 text-center font-sans text-sm text-(--ink-muted)">
+      <div v-else-if="users.length === 0" class="py-12 border-y border-(--rule) text-center font-sans text-sm text-(--ink-muted)">
         No users found.
       </div>
 
-      <div v-else class="overflow-x-auto">
-        <table class="w-full text-left border-collapse">
-          <thead>
-            <tr class="border-b border-(--rule) bg-(--paper) font-mono text-[0.64rem] uppercase tracking-[0.12em] text-(--ink-faint)">
-              <th class="py-3.5 px-5 font-medium">
-                User
-              </th>
-              <th class="py-3.5 px-4 font-medium">
-                Role
-              </th>
-              <th class="py-3.5 px-4 font-medium">
-                Organization
-              </th>
-              <th class="py-3.5 px-4 font-medium">
-                Status
-              </th>
-              <th class="py-3.5 px-5 font-medium">
-                Joined
-              </th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-(--rule) font-sans text-sm">
-            <tr
-              v-for="account in users"
-              :key="account.id"
-              class="hover:bg-(--paper)/50 transition-colors"
+      <ul v-else class="border-t border-(--rule-strong) border-b border-(--rule) divide-y divide-(--rule) min-w-0">
+        <li
+          v-for="account in users"
+          :key="account.id"
+          class="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-w-0"
+        >
+          <div class="flex-1 min-w-0 flex flex-col gap-1">
+            <div class="flex flex-wrap items-center gap-2 min-w-0">
+              <span class="font-serif text-[1.2rem] leading-snug text-(--ink) break-words">
+                {{ account.displayName || '—' }}
+              </span>
+              <span
+                class="px-2 py-0.5 rounded font-mono text-[0.6rem] uppercase tracking-[0.1em]"
+                :class="
+                  account.role === 'super_admin'
+                    ? 'bg-(--brass)/15 text-(--brass) border border-(--brass)/50 font-medium'
+                    : 'border border-(--rule-strong) text-(--ink-muted)'
+                "
+              >
+                {{ account.role === 'super_admin' ? 'Super Admin' : account.authorCategory || 'Author' }}
+              </span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[0.68rem] text-(--ink-faint) min-w-0">
+              <span class="text-(--ink-muted) break-all">{{ account.email }}</span>
+              <span v-if="account.organizationName" class="break-words">· {{ account.organizationName }}</span>
+              <span>· Joined {{ formatEditorialDate(account.createdAt) }}</span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <span
+              class="px-2 py-0.5 rounded font-mono text-[0.62rem] uppercase tracking-[0.08em]"
+              :class="
+                account.approvalStatus === 'approved'
+                  ? 'border border-(--brass)/60 text-(--brass) font-medium'
+                  : account.approvalStatus === 'rejected'
+                    ? 'bg-(--crimson)/10 text-(--crimson) border border-(--crimson)/30'
+                    : 'border border-(--rule-strong) text-(--ink-muted)'
+              "
             >
-              <td class="py-3.5 px-5">
-                <div class="font-medium text-(--ink)">
-                  {{ account.displayName || '—' }}
-                </div>
-                <div class="font-mono text-xs text-(--ink-faint)">
-                  {{ account.email }}
-                </div>
-              </td>
-              <td class="py-3.5 px-4">
-                <span
-                  class="px-2 py-0.5 rounded font-mono text-[0.62rem] uppercase tracking-[0.08em]"
-                  :class="
-                    account.role === 'super_admin'
-                      ? 'bg-(--navy) text-(--paper)'
-                      : 'bg-(--paper-soft) text-(--ink-muted)'
-                  "
-                >
-                  {{ account.role === 'super_admin' ? 'Super Admin' : account.authorCategory || 'Author' }}
-                </span>
-              </td>
-              <td class="py-3.5 px-4 text-xs text-(--ink-muted)">
-                {{ account.organizationName || '—' }}
-              </td>
-              <td class="py-3.5 px-4">
-                <div class="flex flex-wrap items-center gap-1.5">
-                  <span
-                    class="px-2 py-0.5 rounded font-mono text-[0.62rem] uppercase tracking-[0.08em]"
-                    :class="
-                      account.approvalStatus === 'approved'
-                        ? 'bg-emerald-50 text-emerald-800 border border-emerald-600/30'
-                        : account.approvalStatus === 'rejected'
-                          ? 'bg-(--crimson)/10 text-(--crimson)'
-                          : 'bg-amber-50 text-amber-800'
-                    "
-                  >
-                    {{ account.approvalStatus }}
-                  </span>
-                  <span
-                    v-if="account.isVerified"
-                    class="px-2 py-0.5 rounded border border-emerald-600/30 font-mono text-[0.62rem] uppercase tracking-[0.08em] text-emerald-800"
-                  >
-                    Verified
-                  </span>
-                </div>
-              </td>
-              <td class="py-3.5 px-5 font-mono text-xs text-(--ink-faint) whitespace-nowrap">
-                {{ formatEditorialDate(account.createdAt) }}
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
+              {{ account.approvalStatus }}
+            </span>
+            <span
+              v-if="account.isVerified"
+              class="px-2 py-0.5 rounded bg-(--brass)/15 border border-(--brass)/50 font-mono text-[0.62rem] uppercase tracking-[0.08em] font-medium text-(--brass)"
+            >
+              Verified
+            </span>
+          </div>
+        </li>
+      </ul>
+    </section>
   </div>
 </template>

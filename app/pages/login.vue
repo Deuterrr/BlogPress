@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Two-step Offscript-style sign-in screen: Email entry slides horizontally
- * into Password entry, issuing httpOnly JWT cookies on /api/auth/login.
+ * Two-step sign-in screen styled in Warm Broadsheet typography and paper palette.
+ * Email entry slides horizontally into Password entry, issuing httpOnly JWT cookies on /api/auth/login.
  */
 import { z } from 'zod'
 
@@ -87,15 +87,18 @@ onMounted(() => {
   >
     <!-- Step 1: Email entry -->
     <div v-if="step === 'email'" key="email" class="flex flex-col">
-      <h1 class="font-sans text-[1.35rem] font-semibold tracking-[-0.02em] text-[#171717]">
+      <span class="font-mono text-[0.64rem] uppercase tracking-[0.16em] text-(--ink-faint)">
+        Editorial Access
+      </span>
+      <h1 class="mt-1.5 font-serif text-[2rem] font-normal leading-[1.12] tracking-[-0.02em] text-(--ink)">
         Sign in
       </h1>
-      <p class="mt-1 font-sans text-sm text-neutral-500">
+      <p class="mt-1.5 font-sans text-sm text-(--ink-muted)">
         Sign in with your approved account
       </p>
 
       <form class="mt-6 flex flex-col gap-3" @submit.prevent="goToPasswordStep">
-        <div class="flex items-center border border-neutral-200 hover:border-neutral-300 focus-within:border-[#171717] rounded-lg h-12 px-3.5 bg-white transition-colors">
+        <div class="flex items-center border border-(--rule-strong) hover:border-(--navy)/60 focus-within:border-(--navy) rounded-lg h-12 px-3.5 bg-white transition-colors">
           <input
             id="login-email"
             ref="emailInputRef"
@@ -105,12 +108,12 @@ onMounted(() => {
             aria-label="Email"
             required
             placeholder="Email"
-            class="w-full bg-transparent font-sans text-sm text-[#171717] placeholder:text-neutral-400 focus:outline-none"
+            class="w-full bg-transparent font-sans text-sm text-(--ink) placeholder:text-(--ink-faint) focus:outline-none"
           >
           <button
             type="submit"
             aria-label="Continue to password"
-            class="ml-2 inline-flex items-center justify-center w-8 h-8 rounded-md text-neutral-500 hover:text-[#171717] hover:bg-neutral-100 transition-colors cursor-pointer shrink-0"
+            class="ml-2 inline-flex items-center justify-center w-8 h-8 rounded-md text-(--ink-muted) hover:text-(--navy) hover:bg-(--paper-soft) transition-colors cursor-pointer shrink-0"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -140,21 +143,21 @@ onMounted(() => {
       </form>
 
       <div class="flex items-center gap-3 my-5">
-        <span class="h-px flex-1 bg-neutral-200" />
-        <span class="font-sans text-xs text-neutral-400">or</span>
-        <span class="h-px flex-1 bg-neutral-200" />
+        <span class="h-px flex-1 bg-(--rule)" />
+        <span class="font-mono text-[0.65rem] uppercase tracking-[0.12em] text-(--ink-faint)">or</span>
+        <span class="h-px flex-1 bg-(--rule)" />
       </div>
 
       <NuxtLink
         to="/register"
-        class="w-full h-11 rounded-lg border border-neutral-200 hover:border-[#171717] bg-white text-[#171717] font-sans text-sm font-medium flex items-center justify-center no-underline transition-colors"
+        class="w-full h-11 rounded-lg border border-(--rule-strong) hover:border-(--navy) bg-(--paper-soft) text-(--ink) font-sans text-sm font-medium flex items-center justify-center no-underline transition-colors"
       >
         Apply as Author
       </NuxtLink>
 
-      <p class="mt-5 text-center font-sans text-[0.72rem] text-neutral-400">
+      <p class="mt-5 text-center font-sans text-[0.74rem] text-(--ink-faint)">
         By continuing, you agree to our
-        <NuxtLink to="/legal" class="underline underline-offset-2 text-neutral-500 hover:text-[#171717]">
+        <NuxtLink to="/legal" class="underline underline-offset-2 text-(--ink-muted) hover:text-(--navy)">
           Terms of service
         </NuxtLink>
       </p>
@@ -162,14 +165,17 @@ onMounted(() => {
 
     <!-- Step 2: Password entry -->
     <div v-else key="password" class="flex flex-col">
-      <h1 class="font-sans text-[1.35rem] font-semibold tracking-[-0.02em] text-[#171717]">
+      <span class="font-mono text-[0.64rem] uppercase tracking-[0.16em] text-(--ink-faint)">
+        Step 2 of 2
+      </span>
+      <h1 class="mt-1.5 font-serif text-[2rem] font-normal leading-[1.12] tracking-[-0.02em] text-(--ink)">
         Enter password
       </h1>
-      <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 font-sans text-sm text-neutral-500">
+      <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 font-sans text-sm text-(--ink-muted)">
         <span class="truncate max-w-[260px]">{{ normalizedEmail }}</span>
         <button
           type="button"
-          class="text-[#171717] font-medium hover:underline underline-offset-4 cursor-pointer shrink-0"
+          class="font-mono text-[0.68rem] uppercase tracking-[0.08em] text-(--navy) hover:text-(--ink) underline underline-offset-4 cursor-pointer shrink-0"
           @click="backToEmailStep"
         >
           Change
@@ -177,7 +183,7 @@ onMounted(() => {
       </div>
 
       <form class="mt-6 flex flex-col gap-3" @submit.prevent="handleSubmit">
-        <div class="flex items-center border border-[#171717] rounded-lg h-12 px-3.5 bg-white">
+        <div class="flex items-center border border-(--navy) rounded-lg h-12 px-3.5 bg-white">
           <input
             id="login-password"
             ref="passwordInputRef"
@@ -187,12 +193,12 @@ onMounted(() => {
             aria-label="Password"
             required
             placeholder="Password"
-            class="w-full bg-transparent font-sans text-sm text-[#171717] placeholder:text-neutral-400 focus:outline-none"
+            class="w-full bg-transparent font-sans text-sm text-(--ink) placeholder:text-(--ink-faint) focus:outline-none"
           >
           <button
             type="button"
             :aria-label="showPassword ? 'Hide password' : 'Show password'"
-            class="ml-1.5 px-2 h-7 font-mono text-[0.65rem] uppercase tracking-[0.08em] text-neutral-500 hover:text-[#171717] cursor-pointer shrink-0"
+            class="ml-1.5 px-2 h-7 font-mono text-[0.65rem] uppercase tracking-[0.08em] text-(--ink-muted) hover:text-(--navy) cursor-pointer shrink-0"
             @click="showPassword = !showPassword"
           >
             {{ showPassword ? 'Hide' : 'Show' }}
@@ -201,7 +207,7 @@ onMounted(() => {
             type="submit"
             :disabled="isLoading"
             aria-label="Sign in"
-            class="ml-1 inline-flex items-center justify-center w-8 h-8 rounded-md text-[#171717] hover:bg-neutral-100 transition-colors cursor-pointer shrink-0 disabled:opacity-40"
+            class="ml-1 inline-flex items-center justify-center w-8 h-8 rounded-md text-(--navy) hover:bg-(--paper-soft) transition-colors cursor-pointer shrink-0 disabled:opacity-40"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -232,7 +238,7 @@ onMounted(() => {
         <button
           type="submit"
           :disabled="isLoading"
-          class="mt-2 w-full h-11 rounded-lg bg-[#171717] text-white font-sans text-sm font-medium cursor-pointer hover:bg-(--navy) transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          class="mt-2 w-full h-11 rounded-lg bg-(--navy) text-(--paper) font-sans text-sm font-medium cursor-pointer hover:bg-(--ink) transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {{ isLoading ? 'Signing in...' : 'Sign in' }}
         </button>
