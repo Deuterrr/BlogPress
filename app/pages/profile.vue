@@ -1,162 +1,195 @@
 <script setup lang="ts">
 /**
- * Authenticated user profile workspace pairing an Author Dossier card with a
- * hairline index of the signed-in author's published dispatches.
+ * Authenticated editorial profile view styled after GitHub Settings:
+ * borderless identity header, shared Overview metrics grid above a divider rule,
+ * and single-row Account Details fields without wrapper boxes.
  */
-import { estimateReadTime, formatEditorialDate } from '~/utils/editorial'
+import type { DashboardSummaryDto } from '~~/shared/types/blog'
+import { formatEditorialDate } from '~/utils/editorial'
 
-const router = useRouter()
-const { loggedIn, user, clear } = useUserSession()
-
-const { blogs, fetchStatus } = useBlogs('profile-blogs')
-
-const myPosts = computed(() => {
-  const userId = user.value?.id
-  if (!userId) return []
-  return blogs.value.filter((blog) => blog.author.id === userId)
+definePageMeta({
+  layout: 'dashboard',
+  middleware: 'auth',
 })
 
-const formatCount = (count: number) =>
-  `${String(count).padStart(2, '0')} ${count === 1 ? 'Dispatch' : 'Dispatches'}`
+const router = useRouter()
+const { user, isSuperAdmin, logout } = useAuth()
+const requestFetch = useRequestFetch()
+
+const { data: summary, pending: summaryPending } = await useAsyncData<DashboardSummaryDto>(
+  'profile-dashboard-summary',
+  () => requestFetch<DashboardSummaryDto>('/api/dashboard/summary'),
+  {
+    default: () => ({
+      totalPosts: 0,
+      draftPosts: 0,
+      publishedPosts: 0,
+      verifiedPosts: 0,
+      unverifiedViewerPosts: 0,
+      pendingApplications: 0,
+    }),
+  },
+)
+
+const userInitials = computed(() => {
+  const source = user.value?.displayName?.trim() || user.value?.email?.trim() || 'BP'
+  const parts = source.split(/[\s@._-]+/).filter(Boolean)
+  if (parts.length >= 2) {
+    return `${parts[0]?.[0] ?? ''}${parts[1]?.[0] ?? ''}`.toUpperCase()
+  }
+  return source.slice(0, 2).toUpperCase()
+})
+
+const categoryLabel = computed(() => {
+  const category = user.value?.authorCategory
+  if (category === 'mahasiswa') return 'Mahasiswa'
+  if (category === 'organisasi') return 'Organisasi'
+  if (category === 'dosen') return 'Dosen'
+  return isSuperAdmin.value ? 'Editorial Board' : 'Author'
+})
 
 async function handleLogout() {
-  await $fetch('/api/auth/logout', { method: 'POST' })
-  await clear()
-  await router.push('/')
+  await logout()
+  await router.push('/login')
 }
 </script>
 
 <template>
-  <div class="w-full px-6 md:px-10 py-10 lg:py-14 border-l-4 lg:border-l-8 border-l-(--gold) flex-1 flex flex-col gap-10">
-    <header class="flex flex-col gap-4 border-b border-(--light-grey) pb-8">
-      <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs font-[Inter-Regular]">
-        <NuxtLink to="/" class="editorial-link text-(--dark-grey) hover:text-(--dark-blue)">
-          Home
-        </NuxtLink>
-        <span aria-hidden="true" class="text-(--gold)">/</span>
-        <span class="text-(--dark-blue) font-[Inter-SemiBold]">Profile</span>
-      </nav>
+  <div v-if="user" class="max-w-5xl flex flex-col gap-8">
+    <!-- Identity header without wrapper box or bottom rule -->
+    <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+      <div class="flex items-center gap-4 min-w-0">
+        <div class="w-16 h-16 rounded-full bg-(--navy) text-(--paper) border border-(--brass)/60 shrink-0 overflow-hidden flex items-center justify-center font-serif text-xl">
+          <img
+            v-if="user.avatarUrl"
+            :src="user.avatarUrl"
+            :alt="user.displayName || user.email"
+            class="w-full h-full object-cover"
+          >
+          <span v-else>{{ userInitials }}</span>
+        </div>
 
-      <h1 class="font-[Helvetica] text-4xl sm:text-5xl leading-[1.02] tracking-[-0.03em] text-(--dark-blue)">
-        Profile
-      </h1>
-    </header>
+        <div class="min-w-0 flex flex-col gap-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2 py-0.5 rounded border border-(--brass)/50 bg-(--brass)/15 text-(--brass) font-mono text-[0.62rem] uppercase tracking-[0.12em] font-medium">
+              {{ isSuperAdmin ? 'Super Admin' : 'Author' }}
+            </span>
+            <span
+              v-if="user.isVerified"
+              class="px-2 py-0.5 rounded border border-(--brass)/60 text-(--brass) font-mono text-[0.62rem] uppercase tracking-[0.1em] font-medium"
+            >
+              Verified
+            </span>
+          </div>
 
-    <div v-if="loggedIn && user" class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-      <!-- Left 4-column Author Dossier -->
-      <aside class="lg:col-span-4 bg-(--light-cream) border-t-4 border-(--gold) p-6 sm:p-8 flex flex-col gap-6">
-        <div class="flex flex-col gap-1.5 border-b border-(--gold) pb-5">
-          <span class="text-[11px] font-[Inter-SemiBold] uppercase tracking-[0.16em] text-(--dark-blue-soft)">
-            Signed In Author
-          </span>
-          <p class="font-[Helvetica] text-3xl text-(--dark-blue)">
+          <h1 class="font-serif text-[1.9rem] leading-tight text-(--ink) truncate">
             {{ user.displayName || user.email }}
-          </p>
-          <p class="font-[Inter-Regular] text-sm text-(--dark-grey)">
+          </h1>
+          <p class="font-mono text-xs text-(--ink-muted) break-all">
             {{ user.email }}
           </p>
         </div>
-
-        <div class="flex items-baseline justify-between text-xs">
-          <span class="font-[Inter-SemiBold] uppercase tracking-[0.14em] text-(--dark-grey)">
-            Published
-          </span>
-          <span class="font-[Inter-SemiBold] uppercase tracking-[0.14em] text-(--dark-blue)">
-            {{ formatCount(myPosts.length) }}
-          </span>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-4 pt-2">
-          <NuxtLink to="/create-post" class="editorial-btn">
-            <span>Write a New Post</span>
-            <span class="editorial-btn-arrow" aria-hidden="true">→</span>
-          </NuxtLink>
-          <button
-            type="button"
-            class="px-5 py-2.5 border border-(--light-grey) bg-(--white) text-(--dark-grey) font-[Inter-SemiBold] text-xs uppercase tracking-[0.12em] cursor-pointer hover:border-(--dark-blue) hover:text-(--dark-blue) transition-colors focus-visible:outline-2 focus-visible:outline-(--dark-blue-soft) focus-visible:outline-offset-2"
-            @click="handleLogout"
-          >
-            Sign Out
-          </button>
-        </div>
-      </aside>
-
-      <!-- Right 8-column Published Dispatches index -->
-      <section aria-label="Your published dispatches" class="lg:col-span-8 flex flex-col gap-6">
-        <div class="flex items-baseline justify-between border-b border-(--light-grey) pb-3">
-          <h2 class="font-[Helvetica] text-2xl sm:text-3xl text-(--dark-blue)">
-            Your Published Dispatches
-          </h2>
-          <span class="text-[11px] font-[Inter-SemiBold] uppercase tracking-[0.14em] text-(--dark-grey)">
-            {{ formatCount(myPosts.length) }}
-          </span>
-        </div>
-
-        <BlogsDataStateRenderer :fetch-status="fetchStatus">
-          <template #loading>
-            <div class="h-40 bg-(--light-cream) animate-pulse" />
-          </template>
-
-          <template #empty>
-            <p class="font-[Inter-Regular] text-base text-(--dark-grey) py-6">
-              You have not published any dispatches yet.
-            </p>
-          </template>
-
-          <p v-if="myPosts.length === 0" class="font-[Inter-Regular] text-base text-(--dark-grey) py-6">
-            You have not published any dispatches yet. Use the button on the left to start your first story.
-          </p>
-
-          <div v-else class="flex flex-col divide-y divide-(--light-grey) border-t border-(--light-grey)">
-            <article
-              v-for="post in myPosts"
-              :key="post.id"
-              class="editorial-table-row py-5 px-3 flex flex-col gap-2"
-            >
-              <div class="flex flex-wrap items-center gap-2 text-[11px] font-[Inter-SemiBold] uppercase tracking-[0.14em] text-(--dark-grey)">
-                <time :datetime="post.timestamps.postedAt">
-                  {{ formatEditorialDate(post.timestamps.postedAt) }}
-                </time>
-                <span aria-hidden="true" class="text-(--gold)">·</span>
-                <span class="text-(--dark-blue-soft)">{{ post.tags[0] || 'Editorial' }}</span>
-                <span aria-hidden="true" class="text-(--light-grey)">·</span>
-                <span>{{ estimateReadTime(post.content || post.description) }}</span>
-              </div>
-
-              <h3 class="font-[Inter-SemiBold] text-xl text-(--dark-blue)">
-                <NuxtLink :to="`/blogs/${post.id}`" class="editorial-link text-inherit">
-                  {{ post.title }}
-                </NuxtLink>
-              </h3>
-
-              <p class="font-[Inter-Regular] text-sm text-(--dark-grey) line-clamp-2 max-w-[65ch]">
-                {{ post.description || post.content }}
-              </p>
-            </article>
-          </div>
-        </BlogsDataStateRenderer>
-      </section>
-    </div>
-
-    <div
-      v-else
-      class="max-w-2xl p-8 bg-(--light-cream) border-t-4 border-(--gold) flex flex-col gap-5"
-    >
-      <p class="font-[Inter-Regular] text-base text-(--dark-grey)">
-        Sign in to publish articles and manage your BlogPress profile.
-      </p>
-      <div class="flex flex-wrap items-center gap-4">
-        <NuxtLink to="/login" class="editorial-btn">
-          <span>Login</span>
-          <span class="editorial-btn-arrow" aria-hidden="true">→</span>
-        </NuxtLink>
-        <NuxtLink
-          to="/register"
-          class="editorial-link text-xs font-[Inter-SemiBold] uppercase tracking-[0.14em] text-(--dark-blue-soft)"
-        >
-          Register
-        </NuxtLink>
       </div>
-    </div>
+
+      <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+        <NuxtLink
+          to="/post"
+          class="px-4 py-2 rounded-lg border border-(--rule-strong) bg-(--paper) font-sans text-xs font-medium text-(--ink) no-underline hover:border-(--navy) transition-colors"
+        >
+          {{ isSuperAdmin ? 'All Posts' : 'My Posts' }}
+        </NuxtLink>
+        <button
+          type="button"
+          class="px-4 py-2 rounded-lg border border-(--crimson)/35 bg-(--paper) font-sans text-xs font-medium text-(--crimson) hover:bg-(--crimson) hover:text-(--paper) cursor-pointer transition-colors"
+          @click="handleLogout"
+        >
+          Sign out
+        </button>
+      </div>
+    </header>
+
+    <!-- Shared Overview metrics grid placed above Account Details -->
+    <DashboardMetricsGrid
+      :summary="summary"
+      :pending="summaryPending"
+      :is-super-admin="isSuperAdmin"
+    />
+
+    <!-- Account details separated from board overview by top hairline rule -->
+    <section class="pt-8 border-t border-(--rule) flex flex-col">
+      <div class="pb-3 border-b border-(--rule-strong) flex items-baseline justify-between gap-2">
+        <h2 class="font-serif text-[1.45rem] leading-tight text-(--ink)">
+          Account Details
+        </h2>
+        <span class="font-mono text-[0.64rem] uppercase tracking-[0.14em] font-medium text-(--brass)">
+          Read-Only Record
+        </span>
+      </div>
+
+      <dl class="divide-y divide-(--rule) border-b border-(--rule)">
+        <div class="py-4 grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-6 items-baseline">
+          <dt class="sm:col-span-4 font-mono text-[0.66rem] uppercase tracking-[0.14em] font-medium text-(--brass)">
+            Display Name
+          </dt>
+          <dd class="sm:col-span-8 font-sans text-sm text-(--ink) break-words">
+            {{ user.displayName || '—' }}
+          </dd>
+        </div>
+
+        <div class="py-4 grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-6 items-baseline">
+          <dt class="sm:col-span-4 font-mono text-[0.66rem] uppercase tracking-[0.14em] font-medium text-(--brass)">
+            Email Address
+          </dt>
+          <dd class="sm:col-span-8 font-mono text-xs text-(--ink) break-all">
+            {{ user.email }}
+          </dd>
+        </div>
+
+        <div class="py-4 grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-6 items-baseline">
+          <dt class="sm:col-span-4 font-mono text-[0.66rem] uppercase tracking-[0.14em] font-medium text-(--brass)">
+            Role &amp; Category
+          </dt>
+          <dd class="sm:col-span-8 font-sans text-sm text-(--ink)">
+            {{ isSuperAdmin ? 'Super Admin' : 'Approved Author' }} · {{ categoryLabel }}
+          </dd>
+        </div>
+
+        <div class="py-4 grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-6 items-baseline">
+          <dt class="sm:col-span-4 font-mono text-[0.66rem] uppercase tracking-[0.14em] font-medium text-(--brass)">
+            Organization / Study Program
+          </dt>
+          <dd class="sm:col-span-8 font-sans text-sm text-(--ink) break-words">
+            {{ user.organizationName || 'President University' }}
+          </dd>
+        </div>
+
+        <div class="py-4 grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-6 items-baseline">
+          <dt class="sm:col-span-4 font-mono text-[0.66rem] uppercase tracking-[0.14em] font-medium text-(--brass)">
+            Approval Status
+          </dt>
+          <dd class="sm:col-span-8 font-mono text-xs uppercase tracking-[0.08em] text-(--ink)">
+            {{ user.approvalStatus }}
+          </dd>
+        </div>
+
+        <div class="py-4 grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-6 items-baseline">
+          <dt class="sm:col-span-4 font-mono text-[0.66rem] uppercase tracking-[0.14em] font-medium text-(--brass)">
+            Verification Status
+          </dt>
+          <dd class="sm:col-span-8 font-sans text-sm text-(--ink)">
+            {{ user.isVerified ? 'Verified Editorial Account' : 'Unverified Account' }}
+          </dd>
+        </div>
+
+        <div class="py-4 grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-6 items-baseline">
+          <dt class="sm:col-span-4 font-mono text-[0.66rem] uppercase tracking-[0.14em] font-medium text-(--brass)">
+            Member Since
+          </dt>
+          <dd class="sm:col-span-8 font-mono text-xs text-(--ink)">
+            {{ formatEditorialDate(user.createdAt) || '—' }}
+          </dd>
+        </div>
+      </dl>
+    </section>
   </div>
 </template>

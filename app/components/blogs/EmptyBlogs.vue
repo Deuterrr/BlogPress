@@ -1,5 +1,13 @@
 <template>
-  <div class="text-gray-500 text-center py-12 font-[Inter-Regular]">
-    No blogs available at the moment.
+  <div class="py-16 border-y border-(--rule) flex flex-col items-start gap-2">
+    <span class="font-mono text-[0.7rem] uppercase tracking-[0.14em] text-(--ink-faint)">
+      Board Status · Empty
+    </span>
+    <p class="font-serif text-[1.75rem] leading-tight text-(--ink)">
+      No dispatches are currently posted on the board.
+    </p>
+    <p class="font-sans text-[0.92rem] text-(--ink-muted)">
+      Check back shortly for upcoming official campus notices and stories.
+    </p>
   </div>
 </template>

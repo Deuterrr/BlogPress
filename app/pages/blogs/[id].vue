@@ -1,77 +1,83 @@
 <script setup lang="ts">
 /**
- * Magazine 7/5 article reader with sticky Article Dossier, two-step safe
- * author delete confirmation, and tag-prioritized Related Articles shelf.
+ * Long-form dispatch reading view with optimal line measure, authority metadata
+ * bar, clickable tag search links, and owner/Super Admin draft preview controls.
  */
 import type { BlogDto } from '~~/shared/types/blog'
-import { estimateReadTime, formatEditorialDate, getAuthorLabel } from '~/utils/editorial'
+import {
+  estimateReadingTime,
+  formatAuthorLabel,
+  formatEditorialDate,
+  isAnnouncementBlog,
+} from '~/utils/editorial'
+import { pageContainer, readingContainer } from '~/utils/layout'
 
 const route = useRoute()
 const router = useRouter()
-const { user } = useUserSession()
+const { user, isSuperAdmin } = useAuth()
+const requestFetch = useRequestFetch()
 
 const blogId = computed(() => String(route.params.id ?? ''))
 
-const { data: blog, status, error } = await useAsyncData<BlogDto>(
+// Use requestFetch so SSR forwards httpOnly JWT cookies when previewing drafts.
+const { data: blog, status, error, refresh } = await useAsyncData<BlogDto>(
   () => `blog-${blogId.value}`,
-  () => $fetch<BlogDto>(`/api/blogs/${blogId.value}`),
+  () => requestFetch<BlogDto>(`/api/blogs/${blogId.value}`),
 )
 
-const { blogs: archiveBlogs } = useBlogs('related-blogs')
+const { blogs: allBlogs } = useBlogs('article-more-blogs')
 
-const isAuthor = computed(() =>
-  Boolean(user.value?.id && blog.value?.author.id === user.value.id),
+const relatedDispatches = computed(() =>
+  allBlogs.value.filter((item) => item.id !== blogId.value).slice(0, 3),
 )
 
-const confirmDeleteOpen = ref(false)
+const canManage = computed(() =>
+  Boolean(isSuperAdmin.value || (user.value?.id && blog.value?.author.id === user.value.id)),
+)
+
 const isDeleting = ref(false)
-const deleteError = ref<string | null>(null)
+const isPublishing = ref(false)
+const actionError = ref<string | null>(null)
 
-const formattedDate = computed(() =>
-  blog.value?.timestamps.postedAt ? formatEditorialDate(blog.value.timestamps.postedAt, 'long') : '',
-)
+const formattedDate = computed(() => formatEditorialDate(blog.value?.timestamps.postedAt))
+const readingTime = computed(() => estimateReadingTime(blog.value?.content))
+const authorLabel = computed(() => (blog.value ? formatAuthorLabel(blog.value) : ''))
+const isAnnouncement = computed(() => (blog.value ? isAnnouncementBlog(blog.value) : false))
 
-const readTime = computed(() =>
-  blog.value ? estimateReadTime(blog.value.content || blog.value.description) : '',
-)
-
-const authorLabel = computed(() =>
-  blog.value ? getAuthorLabel(blog.value.author) : '',
-)
-
-// Prioritize articles sharing at least one tag with the current dispatch,
-// then backfill with recent posts up to 3 items.
-const relatedBlogs = computed<BlogDto[]>(() => {
-  const current = blog.value
-  if (!current) return []
-
-  const currentTags = new Set(current.tags.map((t) => t.toLowerCase()))
-  const others = archiveBlogs.value.filter((candidate) => candidate.id !== current.id)
-
-  const matching = others.filter((candidate) =>
-    candidate.tags.some((tag) => currentTags.has(tag.toLowerCase())),
-  )
-  const fallback = others.filter(
-    (candidate) => !matching.some((item) => item.id === candidate.id),
-  )
-
-  return [...matching, ...fallback].slice(0, 3)
+const contentParagraphs = computed(() => {
+  const raw = blog.value?.content?.trim() ?? ''
+  if (!raw) return []
+  return raw.split(/\n{2,}/).map((paragraph) => paragraph.trim()).filter(Boolean)
 })
 
-watch(blogId, () => {
-  confirmDeleteOpen.value = false
-  deleteError.value = null
-})
+async function handlePublishNow() {
+  if (!blog.value || isPublishing.value || !blog.value.isVerified) return
+  isPublishing.value = true
+  actionError.value = null
+  try {
+    await $fetch(`/api/blogs/${blog.value.id}/publish`, {
+      method: 'PATCH',
+      body: { status: 'published' },
+    })
+    await refresh()
+  } catch (err: unknown) {
+    const fetchErr = err as { data?: { statusMessage?: string }; statusMessage?: string }
+    actionError.value =
+      fetchErr.data?.statusMessage || fetchErr.statusMessage || 'Unable to publish this dispatch.'
+  } finally {
+    isPublishing.value = false
+  }
+}
 
 async function handleDelete() {
   if (!blog.value || isDeleting.value) return
   isDeleting.value = true
-  deleteError.value = null
+  actionError.value = null
   try {
     await $fetch(`/api/blogs/${blog.value.id}`, { method: 'DELETE' })
     await router.push('/blogs')
   } catch {
-    deleteError.value = 'Unable to delete this post. Please try again.'
+    actionError.value = 'Unable to delete this dispatch. Please try again.'
   } finally {
     isDeleting.value = false
   }
@@ -79,219 +85,239 @@ async function handleDelete() {
 </script>
 
 <template>
-  <article class="w-full px-6 md:px-10 py-10 lg:py-14 border-l-4 lg:border-l-8 border-l-(--gold) flex-1 flex flex-col">
-    <div class="max-w-6xl w-full mx-auto flex flex-col gap-12">
-      <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-2 text-xs font-[Inter-Regular]">
-        <NuxtLink to="/" class="editorial-link text-(--dark-grey) hover:text-(--dark-blue)">
-          Home
+  <div class="w-full py-10 sm:py-14 lg:py-16 flex flex-col gap-16">
+    <div :class="readingContainer">
+      <!-- Top navigation bar -->
+      <div class="flex items-center justify-between gap-4 pb-10">
+        <NuxtLink
+          to="/"
+          class="editorial-link font-mono text-[0.72rem] uppercase tracking-[0.12em] text-(--ink-muted) hover:text-(--navy) no-underline transition-colors"
+        >
+          ← Back to Board
         </NuxtLink>
-        <span aria-hidden="true" class="text-(--gold)">/</span>
-        <NuxtLink to="/blogs" class="editorial-link text-(--dark-grey) hover:text-(--dark-blue)">
-          All Blogs
+        <NuxtLink
+          to="/blogs"
+          class="font-mono text-[0.72rem] uppercase tracking-[0.12em] text-(--ink-faint) hover:text-(--navy) no-underline transition-colors"
+        >
+          Archive
         </NuxtLink>
-        <template v-if="blog">
-          <span aria-hidden="true" class="text-(--gold)">/</span>
-          <span class="text-(--dark-blue) font-[Inter-SemiBold] line-clamp-1">
-            {{ blog.title }}
-          </span>
-        </template>
-      </nav>
-
-      <div v-if="status === 'pending'" class="animate-pulse text-(--dark-grey) py-12 font-[Inter-Regular]">
-        Loading article...
       </div>
 
-      <div v-else-if="error || !blog" class="py-12 flex flex-col items-start gap-4">
-        <h1 class="font-[Helvetica] text-3xl sm:text-4xl text-(--dark-blue)">
-          Article Not Found
+      <!-- Loading state -->
+      <div v-if="status === 'pending'" class="py-16 flex flex-col gap-6 animate-pulse">
+        <div class="h-3 w-32 bg-(--paper-soft)" />
+        <div class="h-14 w-full bg-(--paper-soft)" />
+        <div class="h-14 w-3/4 bg-(--paper-soft)" />
+        <div class="h-px w-full bg-(--rule) my-4" />
+        <div class="h-4 w-full bg-(--paper-soft)" />
+        <div class="h-4 w-full bg-(--paper-soft)" />
+        <div class="h-4 w-2/3 bg-(--paper-soft)" />
+      </div>
+
+      <!-- Error / Not found state -->
+      <div v-else-if="error || !blog" class="py-16 border-y border-(--rule) flex flex-col gap-4">
+        <span class="font-mono text-[0.7rem] uppercase tracking-[0.14em] text-(--ink-faint)">
+          Dispatch Unavailable
+        </span>
+        <h1 class="font-serif text-[2.4rem] leading-tight text-(--ink)">
+          This article could not be found.
         </h1>
-        <p class="font-[Inter-Regular] text-base text-(--dark-grey)">
-          This post may have been removed or the link is invalid.
+        <p class="font-sans text-[0.95rem] text-(--ink-muted) max-w-md">
+          The dispatch may have been archived, unpublished, or the link is no longer valid.
         </p>
-        <NuxtLink to="/blogs" class="editorial-btn">
-          <span>Back to All Blogs</span>
-          <span class="editorial-btn-arrow" aria-hidden="true">→</span>
+        <NuxtLink
+          to="/blogs"
+          class="mt-2 w-fit px-5 py-2.5 bg-(--navy) text-(--paper) border border-(--navy) font-mono text-[0.72rem] uppercase tracking-[0.12em] no-underline hover:bg-(--navy-soft) hover:border-(--navy-soft) transition-colors"
+        >
+          Browse Archive
         </NuxtLink>
       </div>
 
-      <template v-else>
-        <!-- Full-width editorial masthead header -->
-        <header class="flex flex-col gap-5 border-b border-(--light-grey) pb-8">
-          <div v-if="blog.tags.length" class="flex flex-wrap gap-2">
-            <span
-              v-for="tag in blog.tags"
-              :key="tag"
-              class="px-2.5 py-1 bg-(--light-cream) border border-(--gold) text-(--dark-blue-soft) font-[Inter-SemiBold] text-[11px] tracking-[0.14em] uppercase"
-            >
-              {{ tag }}
-            </span>
-          </div>
-
-          <h1 class="font-[Helvetica] text-3xl sm:text-5xl lg:text-[3.25rem] leading-[1.04] tracking-[-0.03em] text-(--dark-blue) max-w-4xl">
-            {{ blog.title }}
-          </h1>
-
-          <p v-if="blog.description" class="font-[Inter-Regular] text-lg sm:text-xl leading-relaxed text-(--dark-grey) max-w-[65ch]">
-            {{ blog.description }}
-          </p>
-        </header>
-
-        <!-- Magazine 7/5 split: prose left (after cover/dossier on mobile), sticky cover + Article Dossier right -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
-          <div class="lg:col-span-7 order-2 lg:order-1 flex flex-col gap-10">
-            <div class="font-[Inter-Regular] text-base sm:text-[17px] leading-[1.75] whitespace-pre-line text-(--black) max-w-[65ch]">
-              {{ blog.content }}
-            </div>
-
-            <!-- Two-step safe author delete control -->
-            <div v-if="isAuthor" class="border-t border-(--light-grey) pt-6 flex flex-col gap-3">
-              <div v-if="!confirmDeleteOpen" class="flex items-center gap-4">
-                <button
-                  type="button"
-                  class="px-4 py-2 border border-red-700 text-red-700 font-[Inter-SemiBold] text-xs uppercase tracking-[0.12em] cursor-pointer hover:bg-red-700 hover:text-(--white) transition-colors focus-visible:outline-2 focus-visible:outline-red-700 focus-visible:outline-offset-2"
-                  @click="confirmDeleteOpen = true"
-                >
-                  Delete Post
-                </button>
-              </div>
-
-              <div v-else class="p-4 bg-(--light-cream) border-l-4 border-red-700 flex flex-wrap items-center justify-between gap-4">
-                <p class="font-[Inter-Regular] text-sm text-(--black)">
-                  Permanently remove this post from public listings?
-                </p>
-                <div class="flex items-center gap-3">
-                  <button
-                    type="button"
-                    :disabled="isDeleting"
-                    class="px-4 py-2 bg-red-700 text-(--white) font-[Inter-SemiBold] text-xs uppercase tracking-[0.12em] cursor-pointer hover:opacity-90 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-red-700 focus-visible:outline-offset-2"
-                    @click="handleDelete"
-                  >
-                    {{ isDeleting ? 'Deleting...' : 'Confirm Delete' }}
-                  </button>
-                  <button
-                    type="button"
-                    :disabled="isDeleting"
-                    class="px-4 py-2 border border-(--light-grey) bg-(--white) text-(--dark-grey) font-[Inter-SemiBold] text-xs uppercase tracking-[0.12em] cursor-pointer hover:border-(--dark-blue) hover:text-(--dark-blue) focus-visible:outline-2 focus-visible:outline-(--dark-blue-soft) focus-visible:outline-offset-2"
-                    @click="confirmDeleteOpen = false"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </div>
-
-              <p v-if="deleteError" class="text-red-700 text-sm font-[Inter-Regular]">
-                {{ deleteError }}
-              </p>
-            </div>
-          </div>
-
-          <aside class="lg:col-span-5 order-1 lg:order-2 lg:sticky lg:top-28 lg:self-start flex flex-col gap-6">
-            <figure v-if="blog.image" class="w-full overflow-hidden bg-(--light-cream)">
-              <img
-                :src="blog.image"
-                :alt="blog.title"
-                class="w-full max-h-[460px] object-cover"
-              >
-            </figure>
-
-            <div
-              v-else
-              class="w-full bg-(--light-cream) border-t-4 border-(--gold) p-8 flex flex-col justify-between gap-6 min-h-48"
-            >
-              <span class="text-[11px] font-[Inter-SemiBold] uppercase tracking-[0.18em] text-(--dark-blue-soft)">
-                Blogpress Dispatch
+      <!-- Article content -->
+      <article v-else class="flex flex-col gap-10">
+        <!-- Draft preview strip visible only to owner or Super Admin -->
+        <div
+          v-if="blog.status === 'draft'"
+          class="p-4 sm:p-5 bg-(--paper-soft) border border-(--rule-strong) flex flex-col gap-3"
+        >
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2 font-mono text-[0.68rem] uppercase tracking-[0.1em]">
+              <span class="px-2 py-0.5 border border-(--brass)/50 bg-(--brass)/15 text-(--brass) font-medium">
+                Draft Preview
               </span>
-              <p class="font-[Helvetica] text-2xl leading-tight text-(--dark-blue)">
-                {{ blog.title }}
-              </p>
+              <span
+                class="px-2 py-0.5 border"
+                :class="
+                  blog.isVerified
+                    ? 'border-(--brass)/60 text-(--brass) font-medium'
+                    : 'border-(--rule-strong) text-(--ink-faint)'
+                "
+              >
+                {{ blog.isVerified ? 'Verified' : 'Unverified' }}
+              </span>
+              <span class="text-(--brass) font-medium">
+                Source: {{ blog.source }}
+              </span>
             </div>
 
-            <!-- Article Dossier -->
-            <div class="bg-(--light-cream) border-t-2 border-(--gold) p-6 flex flex-col gap-4">
-              <h2 class="font-[Inter-SemiBold] text-xs uppercase tracking-[0.2em] text-(--dark-blue) border-b border-(--gold) pb-2">
-                Article Dossier
-              </h2>
-
-              <dl class="grid grid-cols-1 gap-3 text-sm">
-                <div class="flex items-baseline justify-between gap-4 border-b border-(--gold)/60 pb-2">
-                  <dt class="text-[11px] font-[Inter-SemiBold] uppercase tracking-[0.14em] text-(--dark-grey)">
-                    Author
-                  </dt>
-                  <dd class="font-[Inter-SemiBold] text-(--dark-blue) text-right">
-                    {{ authorLabel }}
-                  </dd>
-                </div>
-
-                <div v-if="formattedDate" class="flex items-baseline justify-between gap-4 border-b border-(--gold)/60 pb-2">
-                  <dt class="text-[11px] font-[Inter-SemiBold] uppercase tracking-[0.14em] text-(--dark-grey)">
-                    Published
-                  </dt>
-                  <dd class="font-[Inter-Regular] text-(--black) text-right">
-                    <time :datetime="blog.timestamps.postedAt">{{ formattedDate }}</time>
-                  </dd>
-                </div>
-
-                <div class="flex items-baseline justify-between gap-4 border-b border-(--gold)/60 pb-2">
-                  <dt class="text-[11px] font-[Inter-SemiBold] uppercase tracking-[0.14em] text-(--dark-grey)">
-                    Reading Time
-                  </dt>
-                  <dd class="font-[Inter-Regular] text-(--black) text-right">
-                    {{ readTime }}
-                  </dd>
-                </div>
-
-                <div class="flex items-baseline justify-between gap-4">
-                  <dt class="text-[11px] font-[Inter-SemiBold] uppercase tracking-[0.14em] text-(--dark-grey)">
-                    Topics
-                  </dt>
-                  <dd class="font-[Inter-Regular] text-(--dark-blue-soft) text-right">
-                    {{ blog.tags.length ? blog.tags.join(', ') : 'Editorial' }}
-                  </dd>
-                </div>
-              </dl>
+            <div v-if="canManage" class="flex flex-wrap items-center gap-2">
+              <NuxtLink
+                to="/post"
+                class="px-3 py-1.5 border border-(--rule-strong) bg-(--paper) font-mono text-[0.68rem] uppercase tracking-[0.1em] text-(--ink) no-underline hover:border-(--navy) transition-colors"
+              >
+                Manage in /post
+              </NuxtLink>
+              <NuxtLink
+                :to="`/post/${blog.id}/edit`"
+                class="px-3 py-1.5 border border-(--rule-strong) bg-(--paper) font-mono text-[0.68rem] uppercase tracking-[0.1em] text-(--ink) no-underline hover:border-(--navy) transition-colors"
+              >
+                Edit
+              </NuxtLink>
+              <button
+                type="button"
+                :disabled="isPublishing || !blog.isVerified"
+                class="px-3.5 py-1.5 font-mono text-[0.68rem] uppercase tracking-[0.1em] transition-colors"
+                :class="
+                  blog.isVerified
+                    ? 'bg-(--navy) text-(--paper) hover:bg-(--ink) cursor-pointer disabled:opacity-50'
+                    : 'bg-(--paper) text-(--ink-faint) border border-(--rule) cursor-not-allowed'
+                "
+                @click="handlePublishNow"
+              >
+                {{ isPublishing ? 'Publishing...' : 'Publish Now' }}
+              </button>
             </div>
-          </aside>
+          </div>
+
+          <p
+            v-if="!blog.isVerified"
+            class="font-sans text-xs text-(--ink-muted)"
+          >
+            This viewer submission is awaiting email confirmation before it can be published on the public board.
+          </p>
         </div>
 
-        <!-- Related Articles 3-column shelf -->
-        <section
-          v-if="relatedBlogs.length"
-          aria-label="Related articles"
-          class="border-t border-(--light-grey) pt-12 flex flex-col gap-8"
-        >
-          <div class="flex flex-wrap items-baseline justify-between gap-4">
-            <h2 class="font-[Helvetica] text-2xl sm:text-3xl tracking-[-0.02em] text-(--dark-blue)">
-              Related Articles
-            </h2>
-            <NuxtLink to="/blogs" class="editorial-cta-link">
-              View All Archive
+        <header class="flex flex-col gap-6">
+          <div v-if="blog.tags.length > 0" class="flex flex-wrap items-center gap-2.5">
+            <NuxtLink
+              v-for="tag in blog.tags"
+              :key="tag"
+              :to="{ path: '/search', query: { tag } }"
+              class="inline-flex items-center gap-1.5 px-3 py-1 border border-(--rule) bg-(--paper-soft)/60 font-mono text-[0.68rem] uppercase tracking-[0.12em] text-(--navy) hover:border-(--navy) hover:bg-(--paper-soft) transition-colors no-underline"
+            >
+              <span
+                v-if="tag.toLowerCase() === 'announcement'"
+                class="w-1.5 h-1.5 rounded-full bg-(--brass)"
+                aria-hidden="true"
+              />
+              {{ tag }}
             </NuxtLink>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <HomeEditorialCard
-              v-for="item in relatedBlogs"
-              :key="item.id"
-              :blog="item"
-              variant="grid"
-              aspect-variant="classic"
-            />
-          </div>
-        </section>
+          <h1 class="font-serif text-[2.45rem] sm:text-[3.3rem] lg:text-[3.7rem] leading-[1.06] tracking-[-0.02em] text-(--ink)">
+            {{ blog.title }}
+          </h1>
 
-        <footer class="border-t border-(--light-grey) pt-8 flex flex-wrap items-center justify-between gap-4">
-          <NuxtLink to="/blogs" class="editorial-btn">
-            <span>All Blogs</span>
-            <span class="editorial-btn-arrow" aria-hidden="true">→</span>
-          </NuxtLink>
-          <NuxtLink
-            to="/search"
-            class="editorial-link text-xs font-[Inter-SemiBold] uppercase tracking-[0.14em] text-(--dark-grey) hover:text-(--dark-blue)"
+          <p
+            v-if="blog.description"
+            class="font-sans text-[1.08rem] sm:text-[1.15rem] leading-[1.65] text-(--ink-muted)"
           >
-            Search Archive
-          </NuxtLink>
-        </footer>
-      </template>
+            {{ blog.description }}
+          </p>
+
+          <!-- Authority & publication metadata rule -->
+          <div class="py-4 border-y border-(--rule) flex flex-wrap items-center justify-between gap-4">
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono tabular-nums text-[0.72rem] uppercase tracking-[0.08em] text-(--ink-faint)">
+              <span class="inline-flex items-center gap-2 text-(--ink)">
+                <span
+                  v-if="isAnnouncement"
+                  class="w-1.5 h-1.5 rounded-full bg-(--brass)"
+                  aria-hidden="true"
+                />
+                {{ authorLabel }}
+              </span>
+              <span v-if="blog.author.organizationName">· {{ blog.author.organizationName }}</span>
+              <span v-if="formattedDate" aria-hidden="true">·</span>
+              <span v-if="formattedDate">{{ formattedDate }}</span>
+              <span aria-hidden="true">·</span>
+              <span>{{ readingTime }}</span>
+            </div>
+
+            <button
+              v-if="canManage"
+              type="button"
+              :disabled="isDeleting"
+              class="px-3.5 py-1.5 border border-(--crimson) text-(--crimson) font-mono text-[0.68rem] uppercase tracking-[0.1em] cursor-pointer hover:bg-(--crimson) hover:text-(--paper) transition-colors disabled:opacity-50"
+              @click="handleDelete"
+            >
+              {{ isDeleting ? 'Archiving...' : 'Delete Post' }}
+            </button>
+          </div>
+
+          <p v-if="actionError" class="font-sans text-sm text-(--crimson)">
+            {{ actionError }}
+          </p>
+        </header>
+
+        <!-- Cover figure rendered strictly when imagery exists -->
+        <figure v-if="blog.image" class="w-full overflow-hidden border border-(--rule) bg-(--paper-soft)">
+          <img
+            :src="blog.image"
+            :alt="blog.title"
+            class="w-full max-h-[520px] object-cover"
+          >
+        </figure>
+
+        <!-- Long-form reading body -->
+        <div class="max-w-[65ch] flex flex-col gap-6 font-sans text-[1.05rem] sm:text-[1.1rem] leading-[1.82] text-(--ink)">
+          <p
+            v-for="(paragraph, idx) in contentParagraphs"
+            :key="idx"
+            class="whitespace-pre-line"
+          >
+            {{ paragraph }}
+          </p>
+        </div>
+      </article>
     </div>
-  </article>
+
+    <!-- Related dispatches footer band -->
+    <section
+      v-if="blog && relatedDispatches.length > 0"
+      :class="[pageContainer, 'pt-8 border-t border-(--ink) flex flex-col gap-6']"
+    >
+      <div class="flex items-center justify-between gap-4">
+        <span class="font-mono text-[0.7rem] uppercase tracking-[0.14em] text-(--ink-faint)">
+          More From The Board
+        </span>
+        <NuxtLink
+          to="/blogs"
+          class="font-mono text-[0.7rem] uppercase tracking-[0.12em] text-(--navy) hover:text-(--ink) transition-colors no-underline"
+        >
+          View All →
+        </NuxtLink>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 border-t border-(--rule) divide-y md:divide-y-0 md:divide-x divide-(--rule)">
+        <NuxtLink
+          v-for="item in relatedDispatches"
+          :key="item.id"
+          :to="`/blogs/${item.id}`"
+          class="group py-6 md:px-6 first:md:pl-0 last:md:pr-0 flex flex-col justify-between gap-4 no-underline"
+        >
+          <div class="flex flex-col gap-2">
+            <span class="font-mono tabular-nums text-[0.68rem] uppercase tracking-[0.1em] text-(--ink-faint)">
+              {{ formatEditorialDate(item.timestamps.postedAt) }}
+            </span>
+            <h2 class="font-serif text-[1.45rem] leading-[1.18] text-(--ink) group-hover:text-(--navy) group-hover:italic transition-all">
+              {{ item.title }}
+            </h2>
+          </div>
+          <span class="font-mono text-[0.68rem] uppercase tracking-[0.1em] text-(--ink-faint) group-hover:text-(--navy) transition-colors">
+            Read ↗
+          </span>
+        </NuxtLink>
+      </div>
+    </section>
+  </div>
 </template>

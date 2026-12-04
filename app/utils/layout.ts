@@ -1,7 +1,9 @@
-/** Shared layout shell classes preserving fixed-header offset and Home's gold editorial gutter. */
+/** Shared Warm Broadsheet layout shell and editorial grid container classes. */
 
-// Offsets page content below the 64px mobile rail and 80px desktop rail.
-export const baseLayout = 'flex flex-col min-h-screen w-full pt-16 md:pt-20'
+export const baseLayout = 'flex flex-col min-h-screen w-full bg-(--paper) text-(--ink)'
 
-// Signature 48px gold left border framing the Home editorial split.
-export const mainContentLayout = 'border-l-48 border-(--gold) pt-12'
+export const pageContainer = 'w-full max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12'
+
+export const readingContainer = 'w-full max-w-[740px] mx-auto px-5 sm:px-8'
+
+export const mainContentLayout = 'w-full'

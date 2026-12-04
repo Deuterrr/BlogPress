@@ -9,5 +9,6 @@ import { baseLayout } from '~/utils/layout'
       <slot />
     </main>
     <AppFooter />
+    <AppCornerAccess />
   </div>
 </template>

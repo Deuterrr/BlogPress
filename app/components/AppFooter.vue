@@ -1,102 +1,82 @@
 <script setup lang="ts">
-/** Editorial dark-blue footer with archive navigation, monumental wordmark, and copyright rule. */
+/** Warm Broadsheet dark heritage-navy editorial colophon footer. */
 import * as fontStyles from '~/utils/fontStyles'
+import { pageContainer } from '~/utils/layout'
+import { SITE_DESCRIPTION, SITE_MEDIA_LINKS, SITE_NAV_ITEMS } from '~/utils/site'
+
+const currentYear = new Date().getFullYear()
 </script>
 
 <template>
-  <footer class="relative z-20 flex bg-(--dark-blue) text-(--white) px-6 md:px-10 pt-14 pb-8 flex-col gap-12 overflow-hidden">
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-      <div class="lg:col-span-5 flex flex-col items-start gap-5">
-        <NuxtLink
-          to="/"
-          class="font-[Helvetica] text-3xl sm:text-4xl tracking-[-0.03em] text-(--white) no-underline"
-        >
-          Blogpress
-        </NuxtLink>
-        <p :class="[fontStyles.bodyText, 'text-(--light-blue) max-w-md']">
-          Discover fresh perspectives and stay informed with BlogPress, your daily dose of compelling campus stories.
-        </p>
-      </div>
+  <footer class="mt-20 bg-(--navy) text-(--paper) border-t border-(--navy-soft)">
+    <div :class="[pageContainer, 'py-14 sm:py-16 flex flex-col gap-12']">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-10">
+        <div class="md:col-span-6 flex flex-col gap-4 max-w-md">
+          <NuxtLink
+            to="/"
+            class="font-serif text-3xl sm:text-4xl tracking-[-0.025em] text-(--paper) no-underline w-fit"
+          >
+            Blogpress
+          </NuxtLink>
+          <p class="font-sans text-sm leading-[1.7] text-(--paper)/75">
+            {{ SITE_DESCRIPTION }}
+          </p>
+        </div>
 
-      <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-8">
-        <div class="flex flex-col items-start gap-4">
-          <h2 :class="[fontStyles.footerHeader, 'text-xs uppercase tracking-[0.2em]']">
+        <div class="md:col-span-3 flex flex-col gap-4">
+          <h2 :class="fontStyles.footerHeader">
             Navigation
           </h2>
-          <ul class="flex flex-col items-start gap-2.5 text-sm font-[Inter-Regular]">
-            <li>
-              <NuxtLink to="/" class="editorial-link text-(--white)">
-                Home
-              </NuxtLink>
-            </li>
-            <li>
-              <NuxtLink to="/blogs" class="editorial-link text-(--white)">
-                All Blogs
-              </NuxtLink>
-            </li>
-            <li>
-              <NuxtLink to="/search" class="editorial-link text-(--white)">
-                Search
-              </NuxtLink>
-            </li>
-            <li>
-              <NuxtLink to="/about" class="editorial-link text-(--white)">
-                About
+          <ul class="flex flex-col gap-2.5 text-sm text-(--paper)/80">
+            <li v-for="item in SITE_NAV_ITEMS" :key="item.to">
+              <NuxtLink
+                :to="item.to"
+                class="hover:text-(--paper) transition-colors no-underline"
+              >
+                {{ item.label }}
               </NuxtLink>
             </li>
           </ul>
         </div>
 
-        <div class="flex flex-col items-start gap-4">
-          <h2 :class="[fontStyles.footerHeader, 'text-xs uppercase tracking-[0.2em]']">
-            Contact
+        <div class="md:col-span-3 flex flex-col gap-4">
+          <h2 :class="fontStyles.footerHeader">
+            Media
           </h2>
-          <div class="flex flex-col items-start gap-2.5 text-sm font-[Inter-Regular]">
-            <p class="text-(--light-blue) leading-relaxed">
-              President University, Jl. Ki Hajar Dewantara
-            </p>
-            <a href="mailto:contact@blogpress.com" class="editorial-link text-(--white)">
-              contact@blogpress.com
-            </a>
-          </div>
-        </div>
-
-        <div class="flex flex-col items-start gap-4">
-          <h2 :class="[fontStyles.footerHeader, 'text-xs uppercase tracking-[0.2em]']">
-            Community
-          </h2>
-          <div class="flex flex-col items-start gap-2.5 text-sm font-[Inter-Regular]">
-            <NuxtLink to="/users" class="editorial-link text-(--white)">
-              Contributors
-            </NuxtLink>
-            <NuxtLink to="/getstarted" class="editorial-link text-(--white)">
-              Get Started
-            </NuxtLink>
-            <NuxtLink to="/create-post" class="editorial-link text-(--gold)">
-              Write a Post
-            </NuxtLink>
-          </div>
+          <ul class="flex flex-col gap-2.5">
+            <li v-for="media in SITE_MEDIA_LINKS" :key="media.label">
+              <a
+                :href="media.href"
+                class="inline-flex items-center gap-2 font-mono text-[0.78rem] tracking-[0.02em] text-(--paper)/80 hover:text-(--paper) transition-colors no-underline w-fit"
+                @click="media.href === '#' ? $event.preventDefault() : undefined"
+              >
+                <MediaIcon :icon="media.icon" class="text-(--brass-soft) shrink-0" />
+                <span>{{ media.display }}</span>
+              </a>
+            </li>
+          </ul>
         </div>
       </div>
-    </div>
 
-    <div class="pt-6 border-t border-(--gold) flex flex-wrap items-center justify-between gap-4">
-      <p :class="[fontStyles.caption, 'text-(--gold) uppercase tracking-[0.14em]']">
-        © Blogpress 2026
-      </p>
-      <p :class="[fontStyles.caption, 'text-(--light-blue) uppercase tracking-[0.14em]']">
-        Campus Editorial Archive
-      </p>
-    </div>
-
-    <!-- Monumental editorial brand signature echoing print-catalogue colophons -->
-    <div
-      aria-hidden="true"
-      class="w-full pt-2 select-none overflow-hidden"
-    >
-      <span class="block font-[Helvetica] font-normal uppercase text-(--white)/15 text-[clamp(3.2rem,14vw,11rem)] leading-[0.82] tracking-[-0.04em]">
-        BLOGPRESS
-      </span>
+      <div class="pt-6 border-t border-(--brass)/35 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <p class="font-mono text-[11px] uppercase tracking-[0.14em] text-(--brass-soft)">
+          © {{ currentYear }} Blogpress. All rights reserved.
+        </p>
+        <div class="flex items-center gap-5 font-mono text-[11px] uppercase tracking-[0.14em] text-(--paper)/65">
+          <NuxtLink
+            to="/legal#terms"
+            class="hover:text-(--paper) transition-colors no-underline"
+          >
+            Terms
+          </NuxtLink>
+          <NuxtLink
+            to="/legal#privacy"
+            class="hover:text-(--paper) transition-colors no-underline"
+          >
+            Privacy
+          </NuxtLink>
+        </div>
+      </div>
     </div>
   </footer>
 </template>

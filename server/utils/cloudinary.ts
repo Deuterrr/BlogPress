@@ -13,11 +13,14 @@ const ALLOWED_IMAGE_MIMES = new Set([
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024 // 5 MB upload cap
 
-export async function uploadImageToCloudinary(file: {
-  data: Uint8Array
-  type?: string
-  filename?: string
-}): Promise<{ secure_url: string }> {
+export async function uploadImageToCloudinary(
+  file: {
+    data: Uint8Array
+    type?: string
+    filename?: string
+  },
+  folder = 'blogpress',
+): Promise<{ secure_url: string }> {
   const mime = file.type || ''
   if (!ALLOWED_IMAGE_MIMES.has(mime)) {
     throw createError({
@@ -44,7 +47,6 @@ export async function uploadImageToCloudinary(file: {
   }
 
   const timestamp = Math.floor(Date.now() / 1000)
-  const folder = 'blogpress'
   const signaturePayload = `folder=${folder}&timestamp=${timestamp}${cloudinaryApiSecret}`
   const signature = createHash('sha1').update(signaturePayload).digest('hex')
 
@@ -65,6 +67,8 @@ export async function uploadImageToCloudinary(file: {
   )
 
   if (!response.ok) {
+    const detail = await response.text().catch(() => '')
+    console.error('Cloudinary upload error:', response.status, detail)
     throw createError({
       statusCode: 502,
       statusMessage: 'Image upload to Cloudinary failed.',

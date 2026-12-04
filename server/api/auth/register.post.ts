@@ -1,17 +1,22 @@
-/** Registers a new BlogPress user in Neon and issues an encrypted HTTP-only session cookie. */
+/**
+ * Submits an author registration application restricted to President University emails.
+ * Persists the account in a pending state without issuing a session cookie.
+ */
 import { eq } from 'drizzle-orm'
 import { getDb, schema } from '../../db'
-import type { UserProfileDto } from '~~/shared/types/blog'
+import { serializeUserProfile, USER_RETURNING_FIELDS } from '../../utils/auth'
+import { hashScryptPassword } from '../../utils/password'
+import type { RegisterApplicationResponseDto } from '~~/shared/types/blog'
 import { registerSchema } from '~~/shared/validation/auth'
 
-export default defineEventHandler(async (event): Promise<UserProfileDto> => {
+export default defineEventHandler(async (event): Promise<RegisterApplicationResponseDto> => {
   const body = await readBody(event)
   const parsed = registerSchema.safeParse(body)
 
   if (!parsed.success) {
     throw createError({
       statusCode: 400,
-      statusMessage: parsed.error.issues[0]?.message || 'Invalid registration payload',
+      statusMessage: parsed.error.issues[0]?.message || 'Invalid registration payload.',
     })
   }
 
@@ -30,46 +35,36 @@ export default defineEventHandler(async (event): Promise<UserProfileDto> => {
     })
   }
 
-  const passwordHash = await hashPassword(parsed.data.password)
+  const passwordHash = hashScryptPassword(parsed.data.password)
 
   const [created] = await db
     .insert(schema.users)
     .values({
       email,
       passwordHash,
-      displayName: parsed.data.displayName || null,
+      displayName: parsed.data.displayName,
+      role: 'author',
+      approvalStatus: 'pending',
+      isVerified: false,
+      authorCategory: parsed.data.authorCategory,
+      organizationName: parsed.data.organizationName,
+      applicationReason: parsed.data.applicationReason,
     })
-    .returning({
-      id: schema.users.id,
-      email: schema.users.email,
-      displayName: schema.users.displayName,
-      avatarUrl: schema.users.avatarUrl,
-      createdAt: schema.users.createdAt,
-    })
+    .returning(USER_RETURNING_FIELDS)
 
   if (!created) {
     throw createError({
       statusCode: 500,
-      statusMessage: 'Failed to create user account.',
+      statusMessage: 'Failed to submit author application.',
     })
   }
-
-  await setUserSession(event, {
-    user: {
-      id: created.id,
-      email: created.email,
-      displayName: created.displayName,
-      avatarUrl: created.avatarUrl,
-    },
-  })
 
   setResponseStatus(event, 201)
 
   return {
-    id: created.id,
-    email: created.email,
-    displayName: created.displayName,
-    avatarUrl: created.avatarUrl,
-    createdAt: created.createdAt.toISOString(),
+    ok: true,
+    status: 'pending',
+    message: 'Application submitted. A Super Admin must approve your account before you can log in.',
+    user: serializeUserProfile(created),
   }
 })

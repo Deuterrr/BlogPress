@@ -4,10 +4,11 @@
  */
 import { and, eq } from 'drizzle-orm'
 import { ACTIVE_BLOG_FILTER, getDb, schema } from '../../db'
+import { requireAuth } from '../../utils/auth'
 import { uuidParamSchema } from '~~/shared/validation/blog'
 
 export default defineEventHandler(async (event) => {
-  const session = await requireUserSession(event)
+  const user = await requireAuth(event)
   const parsedId = uuidParamSchema.safeParse(getRouterParam(event, 'id'))
 
   if (!parsedId.success) {
@@ -24,8 +25,8 @@ export default defineEventHandler(async (event) => {
     columns: { id: true, authorId: true },
   })
 
-  // SECURITY: Only the post author may soft-delete their published article.
-  if (!existing || existing.authorId !== session.user.id) {
+  // SECURITY: Only the post author or a Super Admin may soft-delete an article.
+  if (!existing || (existing.authorId !== user.id && user.role !== 'super_admin')) {
     throw createError({
       statusCode: 403,
       statusMessage: 'You are not authorized to delete this blog post.',

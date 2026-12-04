@@ -1,65 +1,70 @@
 @import "tailwindcss";
 
-@font-face {
-  font-family: 'Helvetica';
-  src: url('../fonts/Helvetica.ttf') format('truetype');
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Inter-Light';
-  src: url('../fonts/Inter_28pt-Light.ttf') format('truetype');
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Inter-Regular';
-  src: url('../fonts/Inter_28pt-Regular.ttf') format('truetype');
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Inter-SemiBold';
-  src: url('../fonts/Inter_28pt-SemiBold.ttf') format('truetype');
-  font-display: swap;
+@theme {
+  --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
 }
 
 :root {
-  --font-title-size: 3rem;
-  --font-header-section-size: 1.2rem;
-  --font-header-details-size: 2.2rem;
-  --font-text-size: 1.1rem;
-  --font-alt-size: 0.92rem;
+  /* Warm Broadsheet editorial palette */
+  --paper: #faf8f4;
+  --paper-elevated: #ffffff;
+  --paper-soft: #f2ede4;
+  --ink: #171717;
+  --ink-muted: #5c5a55;
+  --ink-faint: #8c887f;
+  --navy: #1b324b;
+  --navy-soft: #2b4766;
+  --brass: #b5925b;
+  --brass-soft: #dfcfb3;
+  --rule: #e4dfd5;
+  --rule-strong: #cfc8ba;
+  --crimson: #9f2b2b;
 
-  --tracking-title: -2.6px;
-  --tracking-title-medium: -2px;
-  --tracking-header-section: 4px;
-  --tracking-header-details: 0.4px;
-  --tracking-text: 0.4px;
-  --tracking-alt: 0px;
-
-  --leading-title-size: 2.8rem;
-  --leading-header-section-size: 2.4rem;
-  --leading-header-details-size: 2.4rem;
-  --leading-text-size: 1.4rem;
-  --leading-alt-size: 0.6rem;
-
-  --white: #ffffff;
-  --black: #000000;
-  --light-blue: #c4d1d8;
-  --dark-blue: #142c47;
-  --dark-blue-soft: #254367;
-  --gold: #f0d097;
-  --light-cream: #fcf3ea;
-  --light-grey: #d4d5d5;
-  --dark-grey: #595958;
+  /* Harmonized aliases preserving legacy page styles without visual clash */
+  --white: var(--paper-elevated);
+  --black: var(--ink);
+  --light-blue: #d9e1e7;
+  --dark-blue: var(--navy);
+  --dark-blue-soft: var(--navy-soft);
+  --gold: var(--brass);
+  --light-cream: var(--paper-soft);
+  --light-grey: var(--rule);
+  --dark-grey: var(--ink-muted);
 }
 
-/* Use clip instead of hidden so position: sticky works reliably in Chromium/WebKit. */
 html {
+  /* Use clip instead of hidden so html does not become a scroll container
+   * that breaks position: sticky or creates stray scroll overflow. */
   overflow-x: clip;
-  background-color: var(--white);
-  color: var(--black);
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  background-color: var(--paper);
+  color: var(--ink);
+}
+
+/* Keep Nuxt 4's @devframes/hub-ui-onboard host out of document scroll flow so
+ * its absolute glow element (bottom: -6.5rem) cannot add 1.5rem of vertical
+ * overflow below the footer on short pages while leaving the pill clickable. */
+devframes-onboard {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+}
+
+::selection {
+  background-color: var(--brass-soft);
+  color: var(--ink);
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -71,36 +76,9 @@ html {
   scrollbar-width: none;
 }
 
-.animated-bottom-border {
-  position: relative;
-}
-
-.animated-bottom-border::after {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  height: 8px;
-  width: 100%;
-  background-color: var(--light-grey);
-  transform: scaleY(0);
-  transform-origin: bottom;
-  opacity: 0;
-  transition:
-    transform 0.3s ease-in-out,
-    opacity 0.3s ease-in-out;
-}
-
-.animated-bottom-border:hover::after {
-  transform: scaleY(1);
-  opacity: 1;
-}
-
-/* Hairline editorial underline expanding left-to-right on hover and keyboard focus. */
+/* Subtle editorial link underline reveal */
 .editorial-link {
   position: relative;
-  display: inline-block;
-  text-decoration: none;
 }
 
 .editorial-link::after {
@@ -108,158 +86,136 @@ html {
   position: absolute;
   left: 0;
   bottom: -2px;
-  width: 0;
+  width: 100%;
   height: 1px;
   background-color: currentColor;
-  transition: width 0.4s ease-in-out;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .editorial-link:hover::after,
-.editorial-link:focus-visible::after {
-  width: 100%;
-}
-
-/* Inverted editorial CTA underline: anchored at rest, retracts on hover. */
-.editorial-cta-link {
-  position: relative;
-  display: inline-block;
-  font-family: 'Inter-SemiBold', sans-serif;
-  font-size: 0.75rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--dark-blue);
-  text-decoration: none;
-  transition: color 0.4s ease-in-out;
-}
-
-.editorial-cta-link::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  bottom: -3px;
-  width: 100%;
-  height: 1px;
-  background-color: currentColor;
-  transition: width 0.4s ease-in-out;
-}
-
-.editorial-cta-link:hover,
-.editorial-cta-link:focus-visible {
-  color: var(--dark-grey);
-}
-
-.editorial-cta-link:hover::after,
-.editorial-cta-link:focus-visible::after {
-  width: 0;
-}
-
-/* Subtle grayscale and opacity shift on linked editorial photography. */
-.editorial-media-link img {
-  transition:
-    filter 0.4s ease-in-out,
-    opacity 0.4s ease-in-out;
-}
-
-.editorial-media-link:hover img,
-.editorial-media-link:focus-visible img {
-  filter: grayscale(0.35);
-  opacity: 0.86;
-}
-
-/* Framed editorial action button inverting fill and shifting its arrow on hover. */
-.editorial-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.65rem;
-  border: 1px solid var(--dark-blue);
-  background-color: transparent;
-  color: var(--dark-blue);
-  padding: 0.65rem 1.35rem;
-  font-family: 'Inter-SemiBold', sans-serif;
-  font-size: 0.8125rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  text-decoration: none;
-  transition:
-    background-color 0.35s ease-in-out,
-    color 0.35s ease-in-out,
-    border-color 0.35s ease-in-out;
-}
-
-.editorial-btn:hover,
-.editorial-btn:focus-visible {
-  background-color: var(--dark-blue);
-  border-color: var(--dark-blue);
-  color: var(--white);
-}
-
-.editorial-btn-arrow {
-  display: inline-block;
-  transition: transform 0.35s ease-in-out;
-}
-
-.editorial-btn:hover .editorial-btn-arrow,
-.editorial-btn:focus-visible .editorial-btn-arrow {
-  transform: translateX(4px);
-}
-
-.editorial-link:focus-visible,
-.editorial-cta-link:focus-visible,
-.editorial-media-link:focus-visible,
-.editorial-btn:focus-visible,
-.editorial-underline-input:focus-visible {
-  outline: 2px solid var(--dark-blue-soft);
-  outline-offset: 3px;
-}
-
-/* Bottom-ruled editorial input echoing minimalist print directory forms. */
-.editorial-underline-input {
-  width: 100%;
-  border: 0;
-  border-bottom: 1px solid var(--light-grey);
-  border-radius: 0;
-  background-color: transparent;
-  padding: 0.75rem 0.25rem;
-  color: var(--black);
-  transition: border-color 0.3s ease-in-out;
-}
-
-.editorial-underline-input:focus {
-  border-bottom-color: var(--dark-blue);
-  outline: none;
-}
-
-/* Borderless archive row highlighting warmly on hover like a reference index. */
-.editorial-table-row {
-  transition: background-color 0.3s ease-in-out;
-}
-
-.editorial-table-row:hover {
-  background-color: var(--light-cream);
-}
-
-.hamburger-bar {
-  transition:
-    transform 0.35s ease-in-out,
-    opacity 0.25s ease-in-out,
-    background-color 0.25s ease-in-out;
+.editorial-link[data-active='true']::after {
+  transform: scaleX(1);
+  transform-origin: left;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .editorial-link::after,
-  .editorial-cta-link,
-  .editorial-cta-link::after,
-  .editorial-media-link img,
-  .editorial-btn,
-  .editorial-btn-arrow,
-  .editorial-underline-input,
-  .editorial-table-row,
-  .hamburger-bar {
+  .nav-backdrop-enter-active,
+  .nav-backdrop-leave-active,
+  .nav-panel-enter-active,
+  .nav-panel-leave-active,
+  .auth-slide-next-enter-active,
+  .auth-slide-next-leave-active,
+  .auth-slide-prev-enter-active,
+  .auth-slide-prev-leave-active {
     transition: none;
   }
 
-  .editorial-btn:hover .editorial-btn-arrow,
-  .editorial-btn:focus-visible .editorial-btn-arrow {
+  .nav-panel-enter-from,
+  .nav-panel-leave-to,
+  .auth-slide-next-enter-from,
+  .auth-slide-next-leave-to,
+  .auth-slide-prev-enter-from,
+  .auth-slide-prev-leave-to {
     transform: none;
   }
+
+  .nav-panel-item {
+    animation: none;
+  }
+}
+
+/* Bidirectional horizontal step transitions for Offscript-style multi-step auth */
+.auth-slide-next-enter-active,
+.auth-slide-next-leave-active,
+.auth-slide-prev-enter-active,
+.auth-slide-prev-leave-active {
+  transition:
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s ease;
+}
+
+.auth-slide-next-enter-from,
+.auth-slide-prev-leave-to {
+  opacity: 0;
+  transform: translate3d(24px, 0, 0);
+}
+
+.auth-slide-next-leave-to,
+.auth-slide-prev-enter-from {
+  opacity: 0;
+  transform: translate3d(-24px, 0, 0);
+}
+
+/* Floating navigation overlay fade and directional sheet glide.
+ * Mobile enters from the left; desktop (md+) enters from the right. */
+.nav-backdrop-enter-active,
+.nav-backdrop-leave-active {
+  transition: opacity 0.24s ease;
+}
+
+.nav-backdrop-enter-from,
+.nav-backdrop-leave-to {
+  opacity: 0;
+}
+
+.nav-panel-enter-active {
+  transition:
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.24s ease;
+}
+
+.nav-panel-leave-active {
+  transition:
+    transform 0.22s cubic-bezier(0.4, 0, 1, 1),
+    opacity 0.18s ease;
+}
+
+.nav-panel-enter-from,
+.nav-panel-leave-to {
+  opacity: 0;
+  transform: translate3d(-1.5rem, 0, 0);
+}
+
+@media (min-width: 768px) {
+  .nav-panel-enter-from,
+  .nav-panel-leave-to {
+    transform: translate3d(1.5rem, 0, 0);
+  }
+}
+
+.nav-panel-item {
+  animation: nav-item-reveal 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--nav-item-index, 0) * 40ms + 50ms);
+}
+
+@keyframes nav-item-reveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 0.5rem, 0);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Classic newspaper double rule (Scotch rule) below the hero: stronger top bar over a softer hairline. */
+.broadsheet-rule-bottom {
+  position: relative;
+  border-bottom: 2px solid var(--ink);
+}
+
+.broadsheet-rule-bottom::after {
+  content: '';
+  position: absolute;
+  bottom: -6px;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background-color: var(--rule-strong);
+  pointer-events: none;
 }
